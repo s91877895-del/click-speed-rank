@@ -277,51 +277,59 @@
           t.onmousedown = () => { if (!st) st = performance.now(); left--; info.textContent = `남은 과녁: ${left}개`; sp(); };
           arena.appendChild(t);
         };
-        rst.onclick = () => { left=15; st=null; info.textContent='남은 과녁: 15개'; sp(); };
-        sp(); $('stage').append(info, arena, rst);
-      },
-      number: () => {
-        clearStage('🔢 숫자 기억력 테스트', '나타나는 숫자를 외웠다가 똑같이 입력하세요.');
-        let lvl = 1, ans = '';
-        const box = el('div', 'flex:1;background:#1e293b;color:#fff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;min-height:280px;');
-        const next = () => {
-          ans = ''; for (let i=0;i<lvl+2;i++) ans += Math.floor(Math.random()*10);
-          box.innerHTML = '';
-          box.append(el('div', 'font-size:14px;color:#94a3b8;', `레벨 ${lvl}`), el('div', 'font-size:34px;font-weight:bold;letter-spacing:4px;', ans));
-          timer = setTimeout(() => {
-            box.innerHTML = '';
-            const inp = el('input', 'padding:10px;font-size:20px;text-align:center;border-radius:8px;border:none;user-select:text;');
-            const btn = el('button', '', '제출'); btn.className = 'btn btn-blue';
-            btn.onclick = async () => {
-              if (inp.value.trim()===ans) { lvl++; next(); }
-              else {
-                const ok = await saveScore('number', lvl);
-                box.innerHTML = '';
-                const r = el('button', 'background:#ef4444;color:#fff;', '다시 도전'); r.className = 'btn';
-                r.onclick = () => { lvl=1; next(); };
-                box.append(el('div', 'font-size:18px;font-weight:bold;text-align:center;white-space:pre-line;', `오답! 정답: ${ans}\n도달: Lv.${lvl} ${ok ? '(✅ 랭킹 등록)' : '(⚠️ 로그인 시 등록)'}`), r);
-              }
-            };
-            box.append(el('div', 'font-size:15px;', '방금 본 숫자를 입력하세요'), inp, btn); inp.focus();
-          }, 1700);
-        };
-        next(); $('stage').appendChild(box);
-      },
-      visual: () => {
-        clearStage('🟦 시각 기억력 테스트', '하얗게 반짝이는 타일 위치를 기억해 모두 클릭하세요.');
+              visual: () => {
+        clearStage('🟦 시각 기억력 테스트', '하얗게 반짝이는 타일 위치를 기억해 모두 클릭하세요 (최대 10x10).');
         let lvl = 1;
-        const grid = el('div', 'flex:1;background:#1e293b;border-radius:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:22px;min-height:320px;');
+        const grid = el('div', 'flex:1;background:#1e293b;border-radius:14px;display:grid;gap:6px;padding:18px;min-height:360px;');
         const stLvl = () => {
           grid.innerHTML = '';
-          const cnt = Math.min(10, lvl+2), tg = new Set(); while (tg.size < cnt) tg.add(Math.floor(Math.random()*16));
+          const size = Math.min(10, 3 + Math.floor((lvl + 1) / 2));
+          const total = size * size;
+          const cnt = Math.min(Math.floor(total * 0.45), lvl + 2);
+          grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+          const tg = new Set(); while (tg.size < cnt) tg.add(Math.floor(Math.random() * total));
           let found = 0, lock = true;
-          for (let i=0;i<16;i++) {
-            const c = el('div', `border-radius:10px;cursor:pointer;background:${tg.has(i)?'#fff':'#334155'};`);
+          for (let i = 0; i < total; i++) {
+            const c = el('div', `border-radius:6px;cursor:pointer;background:${tg.has(i)?'#fff':'#334155'};`);
             c.onclick = async () => {
               if (lock || c.dataset.d) return;
               if (tg.has(i)) { c.style.background='#38bdf8'; c.dataset.d='1'; found++; if (found===cnt) { lvl++; setTimeout(stLvl, 400); } }
-              else { await saveScore('visual', lvl); alert(`실패! 도달 레벨: Lv.${lvl}`); lvl=1; stLvl(); }
+              else { await saveScore('visual', lvl); alert(`실패! 도달 레벨: Lv.${lvl} (${size}x${size})`); lvl=1; stLvl(); }
             };
+            grid.appendChild(c);
+          }
+          timer = setTimeout(() => { grid.childNodes.forEach(x => x.style.background='#334155'); lock=false; }, 1100 + size * 60);
+        };
+        stLvl(); $('stage').appendChild(grid);
+      },
+      chimp: () => {
+        clearStage('🐵 침팬지 테스트', '1번부터 순서대로 클릭하세요. 1번을 누르면 나머지가 가려집니다 (최대 10x10).');
+        let cnt = 5;
+        const bd = el('div', 'flex:1;background:#0f172a;border-radius:14px;display:grid;gap:5px;padding:16px;min-height:360px;');
+        const init = () => {
+          bd.innerHTML = '';
+          const size = Math.min(10, Math.max(5, Math.ceil(Math.sqrt(cnt * 2))));
+          const total = size * size;
+          bd.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+          const pos = []; while (pos.length < cnt) { const r = Math.floor(Math.random() * total); if (!pos.includes(r)) pos.push(r); }
+          let nxt = 1;
+          const fSize = size >= 9 ? '13px' : size >= 7 ? '16px' : '20px';
+          for (let i = 0; i < total; i++) {
+            const idx = pos.indexOf(i); if (idx === -1) { bd.appendChild(el('div')); continue; }
+            const num = idx + 1, card = el('div', `background:#1e293b;border:2px solid #475569;border-radius:7px;color:#fff;font-size:${fSize};font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;`, String(num));
+            card.dataset.n = num;
+            card.onclick = async () => {
+              if (Number(card.dataset.n) !== nxt) { await saveScore('chimp', cnt); alert(`실패! 기록: ${cnt}개 (${size}x${size})`); cnt=5; init(); return; }
+              if (nxt === 1) bd.querySelectorAll('[data-n]').forEach(c => { if (c !== card) { c.textContent=''; c.style.background='#fff'; } });
+              card.style.visibility = 'hidden'; nxt++;
+              if (nxt > cnt) { cnt = Math.min(50, cnt + 1); setTimeout(init, 350); }
+            };
+            bd.appendChild(card);
+          }
+        };
+        init(); $('stage').appendChild(bd);
+      },
+
             grid.appendChild(c);
           }
           timer = setTimeout(() => { grid.childNodes.forEach(x => x.style.background='#334155'); lock=false; }, 1100);
