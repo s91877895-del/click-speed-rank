@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="google-site-verification" content="9umLx6AJ8eeL7zhny_3H0jPk9OXdHKr7e-r56CEtm_8" />
+  <meta name="google-site-verification" content="9umLx6AJ8eeL7zhny_3HOjPK90XdHKr7e-r56CETm_8" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ips Tj - 클릭 속도 측정기 & 실시간 온라인 랭킹</title>
@@ -86,7 +86,7 @@
       <button id="canB" class="btn btn-gray">닫기</button>
     </div>
   </div>
-   <script type="module">
+  <script type="module">
     const host = "www.gstatic." + "com/firebasejs/10.12.2/";
     const { initializeApp } = await import("https:" + "//" + host + "firebase-app.js");
     const { getDatabase, ref, get, set, push, onValue } = await import("https:" + "//" + host + "firebase-database.js");
@@ -179,106 +179,34 @@
     }
 
     const clearStage = (t, d) => { clearInterval(timer); clearTimeout(timer); $('gTitle').textContent = t; $('gDesc').textContent = d; $('stage').innerHTML = ''; };
-    const games = {
-      cps: () => {
-        clearStage('🖱️ CPS 테스트', '10초 동안 최대한 빠르게 마우스를 클릭하세요.');
-        let clicks = 0, st = null, run = false, end = false;
-        const stat = el('div', 'font-size:17px;font-weight:bold;', '시간: 10.0s | 클릭: 0 | CPS: 0.0');
-        const pad = el('div', '', '여기를 클릭해 시작\n(10초 라운드)'); pad.className = 'pad';
-        const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
-        rst.onclick = () => { clearInterval(timer); clicks=0; run=false; end=false; stat.textContent='시간: 10.0s | 클릭: 0 | CPS: 0.0'; pad.style.background='#f8fafc'; pad.textContent='여기를 클릭해 시작\n(10초 라운드)'; };
-        pad.onmousedown = () => {
-          if (end) return;
-          if (!run) {
-            run = true; st = performance.now(); pad.style.background = '#fef3c7'; pad.textContent = '최대한 빠르게 클릭하세요!';
-            timer = setInterval(async () => {
-              const elap = (performance.now()-st)/1000, rem = Math.max(0, 10-elap);
-              stat.textContent = `시간: ${rem.toFixed(1)}s | 클릭: ${clicks} | CPS: ${(clicks/Math.max(0.1,Math.min(elap,10))).toFixed(1)}`;
-              if (rem <= 0) {
-                clearInterval(timer); run=false; end=true; const f = (clicks/10).toFixed(1);
-                const ok = await saveScore('cps', f);
-                pad.style.background='#dcfce7'; pad.textContent=`종료! 최종 ${f} CPS\n${ok ? '✅ 실시간 랭킹 등록 완료!' : '⚠️ 로그인 시 랭킹 등록'}`;
+      number: () => {
+        clearStage('🔢 숫자 기억력 테스트', '나타나는 숫자를 외웠다가 똑같이 입력하세요.');
+        let lvl = 1, ans = '';
+        const box = el('div', 'flex:1;background:#1e293b;color:#fff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;min-height:280px;');
+        const next = () => {
+          ans = ''; for (let i=0;i<lvl+2;i++) ans += Math.floor(Math.random()*10);
+          box.innerHTML = '';
+          box.append(el('div', 'font-size:14px;color:#94a3b8;', `레벨 ${lvl}`), el('div', 'font-size:34px;font-weight:bold;letter-spacing:4px;', ans));
+          timer = setTimeout(() => {
+            box.innerHTML = '';
+            const inp = el('input', 'padding:10px;font-size:20px;text-align:center;border-radius:8px;border:none;user-select:text;');
+            const btn = el('button', '', '제출'); btn.className = 'btn btn-blue';
+            btn.onclick = async () => {
+              if (inp.value.trim()===ans) { lvl++; next(); }
+              else {
+                const ok = await saveScore('number', lvl);
+                box.innerHTML = '';
+                const r = el('button', 'background:#ef4444;color:#fff;', '다시 도전'); r.className = 'btn';
+                r.onclick = () => { lvl=1; next(); };
+                box.append(el('div', 'font-size:18px;font-weight:bold;text-align:center;white-space:pre-line;', `오답! 정답: ${ans}\n도달: Lv.${lvl} ${ok ? '(✅ 랭킹 등록)' : '(⚠️ 로그인 시 등록)'}`), r);
               }
-            }, 30);
-          }
-          clicks++;
+            };
+            box.append(el('div', 'font-size:15px;', '방금 본 숫자를 입력하세요'), inp, btn); inp.focus();
+          }, 1700);
         };
-        $('stage').append(stat, pad, rst);
+        next(); $('stage').appendChild(box);
       },
-      space: () => {
-        clearStage('⌨️ 스페이스바 클릭 카운터', '5초 동안 스페이스바를 연타하세요.');
-        let clicks = 0, st = null, run = false, end = false;
-        const pad = el('div', '', '스페이스바(Space)를 누르면 시작됩니다! (5초)'); pad.className = 'pad';
-        const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
-        window.onkeydown = e => {
-          if (e.code !== 'Space' || curGame !== 'space') return;
-          e.preventDefault(); if (end) return;
-          if (!run) {
-            run = true; st = performance.now();
-            timer = setInterval(async () => {
-              const rem = Math.max(0, 5 - (performance.now()-st)/1000);
-              pad.textContent = `남은 시간: ${rem.toFixed(1)}s\n횟수: ${clicks}회`;
-              if (rem <= 0) { clearInterval(timer); run=false; end=true; const ok = await saveScore('space', clicks); pad.style.background='#dcfce7'; pad.textContent=`완료! 5초 동안 ${clicks}회\n${ok ? '✅ 실시간 랭킹 등록 완료!' : '⚠️ 로그인 시 랭킹 등록'}`; }
-            }, 30);
-          }
-          clicks++;
-        };
-        rst.onclick = () => { clearInterval(timer); clicks=0; run=false; end=false; pad.style.background='#f8fafc'; pad.textContent='스페이스바(Space)를 누르면 시작됩니다! (5초)'; };
-        $('stage').append(pad, rst);
-      },
-      reaction: () => {
-        clearStage('⚡ 반응 속도 테스트', '초록색으로 바뀌는 순간 클릭하세요 (낮을수록 고순위).');
-        let st = 'idle', t0 = 0;
-        const pad = el('div', 'background:#1e293b;color:#fff;border:none;', '클릭해서 시작하기'); pad.className = 'pad';
-        pad.onmousedown = async () => {
-          if (st === 'idle' || st === 'res') { st = 'wait'; pad.style.background = '#dc2626'; pad.textContent = '초록색이 될 때까지 기다리세요...'; timer = setTimeout(() => { st='go'; pad.style.background='#16a34a'; pad.textContent='지금 클릭하세요!!'; t0=performance.now(); }, 1500+Math.random()*2500); }
-          else if (st === 'wait') { clearTimeout(timer); st = 'res'; pad.style.background = '#d97706'; pad.textContent = '너무 빨리 눌렀습니다!\n클릭해서 다시 시도'; }
-          else if (st === 'go') {
-            const ms = Math.round(performance.now()-t0); st = 'res'; pad.style.background = '#2563eb';
-            const ok = await saveScore('reaction', ms);
-            pad.textContent = `반응 속도: ${ms} ms\n${ok ? '✅ 실시간 랭킹 등록 완료!' : '⚠️ 로그인 시 랭킹 등록'}\n\n클릭해서 다시 도전`;
-          }
-        };
-        $('stage').appendChild(pad);
-      },
-      typing: () => {
-        clearStage('📝 타자 속도 테스트', '제시된 문장을 빠르고 정확하게 입력하세요.');
-        const q = ['빠른 갈색 여우가 게으른 개를 뛰어넘습니다.', 'ips Tj에서 즐거운 미니게임을 플레이하세요.', '연습은 완벽을 만들고 꾸준함은 실력을 만듭니다.'];
-        let idx = 0, st = null;
-        const qBox = el('div', 'padding:18px;background:#f1f5f9;border-radius:10px;font-size:18px;font-weight:bold;', q[0]);
-        const inp = el('input', 'padding:12px;border:2px solid #3b82f6;border-radius:10px;font-size:16px;user-select:text;'); inp.placeholder = '위 문장을 그대로 입력하세요...';
-        const res = el('div', 'font-size:15px;font-weight:bold;color:#16a34a;', '입력 대기 중...');
-        inp.oninput = async () => {
-          if (!st) st = performance.now();
-          if (inp.value === q[idx]) {
-            const sec = (performance.now()-st)/1000, cpm = Math.round((q[idx].length/sec)*60);
-            const ok = await saveScore('typing', cpm);
-            res.textContent = `🎉 분당 ${cpm}타! ${ok ? '(✅ 실시간 랭킹 등록)' : '(⚠️ 로그인 시 등록)'}`;
-            idx = (idx+1)%q.length; qBox.textContent = q[idx]; inp.value = ''; st = null;
-          }
-        };
-        $('stage').append(qBox, inp, res);
-      },
-      aim: () => {
-        clearStage('🎯 에임 트레이너', '과녁 15개를 모두 명중시키는 시간을 측정합니다 (짧을수록 고순위).');
-        let left = 15, st = null;
-        const info = el('div', 'font-size:16px;font-weight:bold;', '남은 과녁: 15개');
-        const arena = el('div', 'flex:1;background:#0f172a;border-radius:14px;position:relative;overflow:hidden;min-height:300px;');
-        const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
-        const sp = async () => {
-          arena.innerHTML = '';
-          if (left <= 0) {
-            const sec = Number(((performance.now()-st)/1000).toFixed(2));
-            const ok = await saveScore('aim', sec);
-            arena.appendChild(el('div', 'color:#4ade80;font-size:20px;font-weight:bold;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;', `🏆 완료! ${sec}초\n${ok ? '✅ 실시간 랭킹 등록 완료!' : '⚠️ 로그인 시 랭킹 등록'}`));
-            return;
-          }
-          const t = el('div', 'width:36px;height:36px;border-radius:50%;background:#ef4444;border:3px solid #fff;position:absolute;cursor:pointer;');
-          t.style.left = (8+Math.random()*82)+'%'; t.style.top = (8+Math.random()*78)+'%';
-          t.onmousedown = () => { if (!st) st = performance.now(); left--; info.textContent = `남은 과녁: ${left}개`; sp(); };
-          arena.appendChild(t);
-        };
-              visual: () => {
+      visual: () => {
         clearStage('🟦 시각 기억력 테스트', '하얗게 반짝이는 타일 위치를 기억해 모두 클릭하세요 (최대 10x10).');
         let lvl = 1;
         const grid = el('div', 'flex:1;background:#1e293b;border-radius:14px;display:grid;gap:6px;padding:18px;min-height:360px;');
@@ -324,36 +252,6 @@
               if (nxt === 1) bd.querySelectorAll('[data-n]').forEach(c => { if (c !== card) { c.textContent=''; c.style.background='#fff'; } });
               card.style.visibility = 'hidden'; nxt++;
               if (nxt > cnt) { cnt = Math.min(50, cnt + 1); setTimeout(init, 350); }
-            };
-            bd.appendChild(card);
-          }
-        };
-        init(); $('stage').appendChild(bd);
-      },
-
-            grid.appendChild(c);
-          }
-          timer = setTimeout(() => { grid.childNodes.forEach(x => x.style.background='#334155'); lock=false; }, 1100);
-        };
-        stLvl(); $('stage').appendChild(grid);
-      },
-      chimp: () => {
-        clearStage('🐵 침팬지 테스트', '1번부터 순서대로 클릭하세요. 1번을 누르면 나머지가 가려집니다.');
-        let cnt = 5;
-        const bd = el('div', 'flex:1;background:#0f172a;border-radius:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:18px;min-height:320px;');
-        const init = () => {
-          bd.innerHTML = '';
-          const pos = []; while (pos.length < cnt) { const r = Math.floor(Math.random()*20); if (!pos.includes(r)) pos.push(r); }
-          let nxt = 1;
-          for (let i=0;i<20;i++) {
-            const idx = pos.indexOf(i); if (idx === -1) { bd.appendChild(el('div')); continue; }
-            const num = idx+1, card = el('div', 'background:#1e293b;border:2px solid #475569;border-radius:10px;color:#fff;font-size:21px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;', String(num));
-            card.dataset.n = num;
-            card.onclick = async () => {
-              if (Number(card.dataset.n) !== nxt) { await saveScore('chimp', cnt); alert(`실패! 기록: ${cnt}개`); cnt=5; init(); return; }
-              if (nxt === 1) bd.querySelectorAll('[data-n]').forEach(c => { if (c !== card) { c.textContent=''; c.style.background='#fff'; } });
-              card.style.visibility = 'hidden'; nxt++;
-              if (nxt > cnt) { cnt = Math.min(12, cnt+1); setTimeout(init, 350); }
             };
             bd.appendChild(card);
           }
