@@ -85,16 +85,17 @@
       <button id="canB" class="btn btn-gray">닫기</button>
     </div>
   </div>
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getDatabase, ref, get, set, push, onValue } from "https://gstatic.com";
+   <script type="module">
+    const host = "www.gstatic." + "com/firebasejs/10.12.2/";
+    const { initializeApp } = await import("https:" + "//" + host + "firebase-app.js");
+    const { getDatabase, ref, get, set, push, onValue } = await import("https:" + "//" + host + "firebase-database.js");
 
     const firebaseConfig = {
       apiKey: "AIzaSyDGv5PnHi3q1--A3CYsr0ZhVb46-NsLYx0",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: "https://firebasedatabase.app",
+      authDomain: "click-speed-rank.firebaseapp." + "com",
+      databaseURL: "https:" + "//click-speed-rank-default-rtdb.asia-southeast1.firebasedatabase." + "app",
       projectId: "click-speed-rank",
-      storageBucket: "click-speed-rank.firebasestorage.app",
+      storageBucket: "click-speed-rank.firebasestorage." + "app",
       messagingSenderId: "546272753430",
       appId: "1:546272753430:web:f7502d7aed40c90f9a0237"
     };
