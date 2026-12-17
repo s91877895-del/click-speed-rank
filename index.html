@@ -7,24 +7,25 @@
   <meta name="description" content="ips Tj에서 CPS 테스트, 스페이스바 카운터, 반응 속도, 타자 속도, 에임 트레이너, 기억력 테스트를 플레이하고 실시간 온라인 랭킹에 도전하세요." />
   <style>
     * { box-sizing: border-box; user-select: none; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
-    body { margin: 0; min-height: 100vh; background: #f1f5f9; color: #1e293b; display: flex; align-items: center; justify-content: center; padding: 14px; }
-    .app { width: 1160px; max-width: 100%; min-height: 670px; background: #fff; border-radius: 16px; display: flex; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,0.12); border: 1px solid #e2e8f0; }
-    @media (max-width: 920px) { .app { flex-direction: column; height: auto; } }
-    .side { width: 225px; background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
-    @media (max-width: 920px) { .side { width: 100%; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #e2e8f0; } }
-    .brand { font-size: 20px; font-weight: 900; color: #0f172a; padding: 4px 12px 14px; border-bottom: 1px solid #e2e8f0; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-    .nav-btn { display: flex; align-items: center; width: 100%; padding: 10px 12px; border: none; border-radius: 8px; background: transparent; color: #475569; font-size: 13px; font-weight: bold; cursor: pointer; text-align: left; transition: 0.15s; }
-    @media (max-width: 920px) { .nav-btn { width: auto; } }
+    body { margin: 0; min-height: 100vh; background: #f1f5f9; color: #1e293b; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .app { width: 1160px; max-width: 100%; min-height: 650px; background: #fff; border-radius: 16px; display: flex; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,0.12); border: 1px solid #e2e8f0; }
+    @media (max-width: 780px) { .app { flex-direction: column; height: auto; } }
+    .side { width: 210px; background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    @media (max-width: 780px) { .side { width: 100%; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #e2e8f0; } }
+    .brand { font-size: 19px; font-weight: 900; color: #0f172a; padding: 4px 10px 12px; border-bottom: 1px solid #e2e8f0; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    @media (max-width: 780px) { .brand { width: 100%; margin-bottom: 4px; } }
+    .nav-btn { display: flex; align-items: center; width: 100%; padding: 9px 11px; border: none; border-radius: 8px; background: transparent; color: #475569; font-size: 13px; font-weight: bold; cursor: pointer; text-align: left; }
+    @media (max-width: 780px) { .nav-btn { width: auto; padding: 6px 10px; font-size: 12px; } }
     .nav-btn:hover { background: #f1f5f9; }
     .nav-btn.active { background: #fff7ed; color: #9a3412; }
-    .center { flex: 1; padding: 26px 30px; display: flex; flex-direction: column; }
-    .center h1 { margin: 0 0 6px; font-size: 25px; color: #0f172a; }
-    .center p { margin: 0 0 18px; font-size: 13px; color: #64748b; }
-    .stage { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 430px; }
-    .right { width: 300px; background: #f8fafc; border-left: 1px solid #e2e8f0; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    @media (max-width: 920px) { .right { width: 100%; border-left: none; border-top: 1px solid #e2e8f0; } }
-    .auth-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
-    .btn { padding: 7px 13px; border: none; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.15s; }
+    .center { flex: 1; padding: 22px 24px; display: flex; flex-direction: column; min-width: 0; }
+    .center h1 { margin: 0 0 6px; font-size: 23px; color: #0f172a; }
+    .center p { margin: 0 0 16px; font-size: 13px; color: #64748b; }
+    .stage { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 360px; }
+    .right { width: 280px; background: #f8fafc; border-left: 1px solid #e2e8f0; padding: 16px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+    @media (max-width: 780px) { .right { width: 100%; border-left: none; border-top: 1px solid #e2e8f0; } }
+    .auth-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+    .btn { padding: 7px 12px; border: none; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
     .btn-blue { background: #3b82f6; color: #fff; }
     .btn-green { background: #10b981; color: #fff; }
     .btn-dark { background: #334155; color: #fff; }
@@ -32,11 +33,11 @@
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 8px; }
     .tab { padding: 6px; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; background: transparent; color: #475569; }
     .tab.active { background: #3b82f6; color: #fff; }
-    .rank-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: 480px; }
-    .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border-radius: 8px; background: #fff; border: 1px solid #e2e8f0; font-size: 12px; font-weight: bold; }
+    .rank-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: 440px; }
+    .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid #e2e8f0; font-size: 12px; font-weight: bold; }
     .rank-row.me { background: #dbeafe; border-color: #3b82f6; }
-    .empty { text-align: center; color: #94a3b8; font-size: 12px; margin-top: 50px; line-height: 1.6; white-space: pre-line; }
-    .pad { flex: 1; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; cursor: pointer; text-align: center; white-space: pre-line; padding: 16px; }
+    .empty { text-align: center; color: #94a3b8; font-size: 12px; margin-top: 40px; line-height: 1.6; white-space: pre-line; }
+    .pad { flex: 1; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: bold; cursor: pointer; text-align: center; white-space: pre-line; padding: 16px; min-height: 240px; }
     .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.75); display: none; align-items: center; justify-content: center; z-index: 999; }
     .modal-box { width: 320px; background: #fff; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
     .modal-box input { padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; user-select: text; }
@@ -260,7 +261,7 @@
         clearStage('🎯 에임 트레이너', '과녁 15개를 모두 명중시키는 시간을 측정합니다 (짧을수록 고순위).');
         let left = 15, st = null;
         const info = el('div', 'font-size:16px;font-weight:bold;', '남은 과녁: 15개');
-        const arena = el('div', 'flex:1;background:#0f172a;border-radius:14px;position:relative;overflow:hidden;min-height:340px;');
+        const arena = el('div', 'flex:1;background:#0f172a;border-radius:14px;position:relative;overflow:hidden;min-height:300px;');
         const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
         const sp = async () => {
           arena.innerHTML = '';
@@ -281,7 +282,7 @@
       number: () => {
         clearStage('🔢 숫자 기억력 테스트', '나타나는 숫자를 외웠다가 똑같이 입력하세요.');
         let lvl = 1, ans = '';
-        const box = el('div', 'flex:1;background:#1e293b;color:#fff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;');
+        const box = el('div', 'flex:1;background:#1e293b;color:#fff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;min-height:280px;');
         const next = () => {
           ans = ''; for (let i=0;i<lvl+2;i++) ans += Math.floor(Math.random()*10);
           box.innerHTML = '';
@@ -308,7 +309,7 @@
       visual: () => {
         clearStage('🟦 시각 기억력 테스트', '하얗게 반짝이는 타일 위치를 기억해 모두 클릭하세요.');
         let lvl = 1;
-        const grid = el('div', 'flex:1;background:#1e293b;border-radius:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:22px;min-height:360px;');
+        const grid = el('div', 'flex:1;background:#1e293b;border-radius:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:22px;min-height:320px;');
         const stLvl = () => {
           grid.innerHTML = '';
           const cnt = Math.min(10, lvl+2), tg = new Set(); while (tg.size < cnt) tg.add(Math.floor(Math.random()*16));
@@ -329,7 +330,7 @@
       chimp: () => {
         clearStage('🐵 침팬지 테스트', '1번부터 순서대로 클릭하세요. 1번을 누르면 나머지가 가려집니다.');
         let cnt = 5;
-        const bd = el('div', 'flex:1;background:#0f172a;border-radius:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:18px;min-height:360px;');
+        const bd = el('div', 'flex:1;background:#0f172a;border-radius:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:18px;min-height:320px;');
         const init = () => {
           bd.innerHTML = '';
           const pos = []; while (pos.length < cnt) { const r = Math.floor(Math.random()*20); if (!pos.includes(r)) pos.push(r); }
@@ -352,7 +353,7 @@
       wheel: () => {
         clearStage('🎡 돌림판 추첨기', '항목을 쉼표(,)로 입력하고 추첨을 돌려보세요.');
         const inp = el('input', 'padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;user-select:text;'); inp.value = '치킨, 피자, 떡볶이, 햄버거, 초밥, 라면';
-        const disp = el('div', 'flex:1;background:#0f172a;color:#facc15;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;min-height:260px;', '준비 완료!');
+        const disp = el('div', 'flex:1;background:#0f172a;color:#facc15;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;min-height:240px;', '준비 완료!');
         const spin = el('button', 'padding:12px;background:#9a3412;color:#fff;font-size:15px;', '🎯 돌림판 돌리기'); spin.className = 'btn';
         let spins = 0;
         spin.onclick = () => {
