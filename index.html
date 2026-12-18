@@ -1,4710 +1,5368 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080b14">
-<title>비례식 학교 — Math Mystery</title>
+<meta name="viewport"
+content="width=device-width, initial-scale=1, maximum-scale=1">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="theme-color" content="#090b12">
+<title>비례식 학교 | PROPORTION SCHOOL</title>
 
-<style>
-/* 다음 조각에서 전체 스타일을 추가합니다. */
-</style>
-</head>
-<body>
-
-<script>
-"use strict";
-
-/* =====================================
-   SUPABASE CONFIGURATION
-===================================== */
-
-const SUPABASE_URL =
-  "https://jvlafadazjuxnrrqdvjn.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
-
-const TABLE_URL =
-  SUPABASE_URL + "/rest/v1/ipstj_rooms";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-/*
-  교사 인증은 Supabase Edge Function에서 처리합니다.
-  실제 배포 시 본인의 프로젝트 주소로 변경하세요.
-*/
-
-const TEACHER_AUTH_URL =
-  SUPABASE_URL + "/functions/v1/teacher-auth";
-
-/* =====================================
-   GAME CONFIGURATION
-===================================== */
-
-const CONFIG = Object.freeze({
-
-  MIN_PLAYERS: 4,
-  MAX_PLAYERS: 10,
-
-  ROOM_CODE_LENGTH: 4,
-
-  IMPOSTOR_THRESHOLD: 7,
-
-  POLL_INTERVAL: 1500,
-
-  PLAYER_SPEED: 3,
-
-  TASK_COUNT: 7,
-
-  MEETING_TIME: 45,
-
-  MAP_WIDTH: 1200,
-  MAP_HEIGHT: 800
-
-});
-
-/* =====================================
-   GLOBAL GAME STATE
-===================================== */
-
-const GAME_STATE = {
-
-  roomCode: null,
-
-  playerId: null,
-
-  nickname: "",
-
-  isTeacher: false,
-
-  teacherToken: null,
-
-  currentRoom: null,
-
-  isImpostor: false,
-
-  gameStarted: false,
-
-  currentArea: "중앙 복도",
-
-  currentTask: null,
-
-  currentMeeting: false,
-
-  alive: true,
-
-  polling: false,
-
-  pollTimer: null,
-
-  lastRevision: 0,
-
-  movement: {
-    up: false,
-    down: false,
-    left: false,
-    right: false
-  }
-
-};
-
-</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800;900&display=swap"
+rel="stylesheet">
 
 <style>
 :root {
-  color-scheme: dark;
-
-  --bg: #080b14;
-  --bg2: #10182a;
-  --surface: rgba(25, 35, 57, .78);
-  --surface2: rgba(36, 49, 76, .75);
-
-  --blue: #69aaff;
-  --cyan: #68e4e8;
-  --mint: #79edc2;
-  --red: #ff687f;
-  --orange: #ffbe76;
-
-  --text: #f5f7ff;
-  --muted: #929fb8;
-
-  --border: rgba(255,255,255,.10);
-
-  --shadow:
-    0 24px 80px rgba(0,0,0,.38);
-
-  --radius: 24px;
+    --bg: #080b13;
+    --surface: #111827;
+    --surface2: #192438;
+    --surface3: #24324a;
+    --blue: #4389ff;
+    --blue2: #2670ed;
+    --green: #30d158;
+    --red: #ff453a;
+    --yellow: #ffd60a;
+    --text: #f5f7ff;
+    --muted: #91a0b8;
+    --border: rgba(255,255,255,.09);
+    --radius: 22px;
+    --shadow: 0 20px 60px rgba(0,0,0,.3);
 }
 
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
 html {
-  scroll-behavior: smooth;
+    scroll-behavior: smooth;
 }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  overflow-x: hidden;
-
-  background:
-    radial-gradient(
-      ellipse at 15% 0%,
-      rgba(53,115,220,.22),
-      transparent 42%
-    ),
-    radial-gradient(
-      ellipse at 90% 85%,
-      rgba(52,202,190,.12),
-      transparent 40%
-    ),
-    var(--bg);
-
-  color: var(--text);
-
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    "SF Pro Display",
-    "Pretendard",
-    "Malgun Gothic",
-    sans-serif;
+    font-family: 'Pretendard', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
 }
 
-button,
-input {
-  font: inherit;
+button, input {
+    font: inherit;
 }
 
 button {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    border: 0;
 }
 
 button:disabled {
-  opacity: .4;
-  cursor: not-allowed;
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+input {
+    outline: none;
+}
+
+::selection {
+    background: #4389ff;
+    color: white;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.screen {
+    display: none;
+    min-height: 100vh;
+    width: 100%;
+    padding: 24px;
+}
+
+.screen.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.glass {
+    background: rgba(24,35,55,.82);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: var(--shadow);
 }
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+}/* 배경 효과 */
+
+body::before {
+    content: "";
+    position: fixed;
+    width: 500px;
+    height: 500px;
+    background: #1c58c8;
+    filter: blur(180px);
+    opacity: .17;
+    top: -250px;
+    left: -150px;
+    pointer-events: none;
 }
 
-.screen {
-  display: none;
-  min-height: 100vh;
-  width: 100%;
-  padding: 32px 20px;
-  animation: fadeIn .35s ease;
-}
-
-.screen.active {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.container {
-  width: min(100%, 1050px);
-  margin: auto;
-}
-
-.glass {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow: var(--shadow);
-}
-
-.panel {
-  padding: 28px;
+body::after {
+    content: "";
+    position: fixed;
+    width: 450px;
+    height: 450px;
+    background: #7445d9;
+    filter: blur(180px);
+    opacity: .12;
+    bottom: -250px;
+    right: -150px;
+    pointer-events: none;
 }
 
 .brand {
-  text-align: center;
-  margin-bottom: 35px;
+    text-align: center;
+    margin-bottom: 30px;
 }
 
-.brand-logo {
-  width: 92px;
-  height: 92px;
-  margin: auto;
-  display: grid;
-  place-items: center;
-  font-size: 52px;
-  border-radius: 29px;
-
-  background:
-    linear-gradient(
-      145deg,
-      #5a9bff,
-      #7c6cff 60%,
-      #45d8cb
-    );
-
-  box-shadow:
-    0 15px 45px #377cff55,
-    inset 0 1px 1px #ffffff77;
+.brand-icon {
+    width: 76px;
+    height: 76px;
+    margin: auto auto 18px;
+    border-radius: 24px;
+    display: grid;
+    place-items: center;
+    font-size: 38px;
+    background: linear-gradient(145deg,#4389ff,#7655e8);
+    box-shadow: 0 12px 35px #2769db55;
 }
 
 .brand h1 {
-  font-size: clamp(36px, 7vw, 65px);
-  letter-spacing: -2.5px;
-  margin: 20px 0 8px;
-  font-weight: 850;
+    font-size: clamp(38px,8vw,66px);
+    font-weight: 900;
+    letter-spacing: -3px;
 }
 
 .brand p {
-  color: var(--muted);
-  letter-spacing: .5px;
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 15px;
 }
 
-.eyebrow {
-  color: var(--cyan);
-  font-size: 11px;
-  letter-spacing: 2.5px;
-  font-weight: 800;
-  text-transform: uppercase;
+.card {
+    width: min(100%,480px);
+    padding: 30px;
+    border-radius: 28px;
+    position: relative;
+    z-index: 1;
 }
 
-.input-label {
-  display: block;
-  margin: 18px 0 8px;
-  color: #c5d1e6;
-  font-size: 13px;
-  font-weight: 700;
+.card-title {
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.card-description {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 24px;
 }
 
 .input {
-  display: block;
-  width: 100%;
-  padding: 16px 17px;
-  border-radius: 15px;
-
-  color: white;
-  background: rgba(5,12,27,.7);
-
-  border: 1px solid rgba(255,255,255,.12);
-
-  outline: none;
-  transition: .2s;
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: #0b1220;
+    color: white;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    margin: 10px 0;
+    font-size: 16px;
+    transition: .2s;
 }
 
 .input:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 4px #69aaff1c;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 4px #4389ff22;
+}
+
+.input::placeholder {
+    color: #728098;
 }
 
 .btn {
-  border: 1px solid transparent;
-  border-radius: 15px;
-  padding: 15px 18px;
-  font-weight: 800;
-  transition: .2s;
+    width: 100%;
+    min-height: 52px;
+    padding: 14px 18px;
+    border-radius: 15px;
+    font-weight: 750;
+    font-size: 15px;
+    margin-top: 10px;
+    transition: .2s;
 }
 
 .btn:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
-}
-
-.btn:active {
-  transform: scale(.98);
+    transform: translateY(-2px);
+    filter: brightness(1.12);
 }
 
 .btn-primary {
-  background: linear-gradient(135deg,#6baaff,#527aff);
-  color: white;
-  box-shadow: 0 8px 24px #487fff38;
+    background: var(--blue);
+    color: white;
 }
 
 .btn-secondary {
-  color: white;
-  background: rgba(255,255,255,.08);
-  border-color: var(--border);
+    background: #26364f;
+    color: white;
 }
 
-.btn-mint {
-  color: #09291f;
-  background: linear-gradient(135deg,#8df3d1,#54dcb5);
-}
-
-.btn-warning {
-  color: #39240b;
-  background: linear-gradient(135deg,#ffd28d,#ffae65);
+.btn-success {
+    background: #198b48;
+    color: white;
 }
 
 .btn-danger {
-  color: white;
-  background: linear-gradient(135deg,#ff7889,#e84e6d);
+    background: #bd3038;
+    color: white;
 }
 
-.button-stack {
-  display: grid;
-  gap: 12px;
-  margin-top: 23px;
+.btn-warning {
+    background: #b98b15;
+    color: white;
 }
 
-.muted {
-  color: var(--muted);
+.btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: white;
 }
 
-.center {
-  text-align: center;
-}
-
-.hidden {
-  display: none !important;
+.small-text {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 18px;
 }
 
 .divider {
-  height: 1px;
-  background: var(--border);
-  margin: 22px 0;
+    height: 1px;
+    background: var(--border);
+    margin: 23px 0;
+}/* 로비 */
+
+.lobby-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--green);
+    font-size: 12px;
+    margin-top: 18px;
 }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  padding: 18px;
-
-  display: none;
-  align-items: center;
-  justify-content: center;
-
-  background: rgba(2,5,13,.78);
-
-  backdrop-filter: blur(15px);
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 12px var(--green);
 }
 
-.modal-backdrop.show {
-  display: flex;
-  animation: fadeIn .2s ease;
+.room-input {
+    text-align: center;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: 10px;
 }
+
+.section-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 20px 0 8px;
+}
+
+/* 모달 */
 
 .modal {
-  width: min(100%, 460px);
-  padding: 28px;
-
-  background: #18243b;
-  border: 1px solid #ffffff20;
-  border-radius: 26px;
-
-  box-shadow: var(--shadow);
-  animation: modalIn .25s ease;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.78);
+    backdrop-filter: blur(12px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    z-index: 5000;
 }
 
-.modal-icon {
-  font-size: 48px;
-  margin-bottom: 15px;
+.modal.show {
+    display: flex;
 }
 
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  z-index: 5000;
-
-  transform: translateX(-50%) translateY(20px);
-
-  background: #243651;
-  border: 1px solid #ffffff22;
-
-  padding: 14px 21px;
-  border-radius: 16px;
-
-  box-shadow: var(--shadow);
-
-  opacity: 0;
-  pointer-events: none;
-  transition: .25s;
-
-  max-width: 90%;
-  text-align: center;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.modal-box {
+    width: min(100%,450px);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    border-radius: 26px;
+    text-align: center;
+    animation: modalIn .25s ease;
 }
 
 @keyframes modalIn {
-  from {
-    opacity: 0;
-    transform: scale(.94) translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
-@media(max-width:600px) {
-  .screen {
-    padding: 18px 13px;
-  }
-
-  .panel {
-    padding: 21px;
-  }
-
-  .brand h1 {
-    letter-spacing: -1.5px;
-  }
-
-  .btn {
-    padding: 15px 12px;
-  }
+.modal-box h2 {
+    font-size: 25px;
+    margin-bottom: 15px;
 }
-</style>
 
-<section id="lobbyScreen" class="screen active">
-  <div class="container">
+.modal-box p {
+    color: #c3cde0;
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+.toast {
+    position: fixed;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #26364f;
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 13px 22px;
+    box-shadow: var(--shadow);
+    z-index: 9999;
+    display: none;
+    font-size: 13px;
+    max-width: 90%;
+    text-align: center;
+}
+
+.toast.show {
+    display: block;
+    animation: modalIn .2s ease;
+}/* 대기실 */
+
+.room-panel {
+    width: min(100%,850px);
+    padding: 28px;
+    border-radius: 25px;
+}
+
+.room-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.room-header h2 {
+    font-size: 26px;
+}
+
+.room-code {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: #72a8ff;
+}
+
+.player-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,minmax(180px,1fr)
+    );
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.player-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 15px;
+    border-radius: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.player-card strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.player-card small {
+    color: var(--muted);
+}
+
+.player-avatar {
+    width: 35px;
+    height: 35px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #34588f;
+    flex-shrink: 0;
+}
+
+.thief-toggle {
+    color: white;
+    background: #a72c38;
+    padding: 9px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* 게임 */
+
+#gameScreen {
+    justify-content: flex-start;
+    padding: 15px;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 1150px;
+    margin: auto;
+    position: relative;
+    z-index: 1;
+}
+
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.game-chip {
+    background: var(--surface2);
+    padding: 12px 17px;
+    border-radius: 13px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    max-width: 950px;
+    margin: auto;
+    background: #18243a;
+    border: 1px solid #ffffff25;
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    touch-action: none;
+}/* 미니맵 */
+
+.minimap {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    width: 185px;
+    padding: 12px;
+    background: rgba(12,20,35,.94);
+    border: 1px solid #ffffff20;
+    border-radius: 18px;
+    z-index: 100;
+    box-shadow: 0 12px 35px #0006;
+    backdrop-filter: blur(15px);
+}
+
+.minimap h3 {
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+#miniCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mini-info {
+    color: #a9b7ce;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* 게임 조작 */
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 13px;
+}
+
+.key {
+    background: #26364f;
+    border: 1px solid #ffffff12;
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 11px;
+    color: #dce8ff;
+}
+
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.action-buttons button {
+    padding: 12px 15px;
+    border-radius: 12px;
+    background: #26364f;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.action-buttons .danger {
+    background: #a92d38;
+}
+
+/* 미션 진행도 */
+
+.progress-container {
+    background: #29364b;
+    height: 9px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 9px;
+}
+
+.progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg,#30d158,#70e89a);
+    transition: width .3s;
+}
+
+/* 채팅 */
+
+.chat-panel {
+    margin-top: 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 15px;
+}
+
+.chat-panel h3 {
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.chat-messages {
+    height: 140px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.8;
+    color: #dce5f5;
+}
+
+.chat-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.chat-row input {
+    min-width: 0;
+    flex: 1;
+    padding: 12px;
+    border-radius: 11px;
+    background: #0b1220;
+    color: white;
+    border: 1px solid var(--border);
+}
+
+.chat-row button {
+    background: var(--blue);
+    color: white;
+    border-radius: 11px;
+    padding: 0 18px;
+}
+
+/* 투표 */
+
+.vote-item {
+    padding: 14px;
+    background: #202d42;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    margin-top: 9px;
+    cursor: pointer;
+}
+
+.vote-item.selected {
+    border: 2px solid var(--blue);
+    background: #19365f;
+}
+
+/* 역할 */
+
+.role-icon {
+    font-size: 65px;
+    margin: 18px;
+}
+
+.role-good {
+    color: var(--green);
+    font-size: 31px;
+    font-weight: 900;
+}
+
+.role-bad {
+    color: var(--red);
+    font-size: 31px;
+    font-weight: 900;
+}
+
+/* 모바일 */
+
+@media(max-width:650px) {
+    .screen {
+        padding: 12px;
+    }
+
+    .card {
+        padding: 22px;
+    }
+
+    .brand h1 {
+        letter-spacing: -2px;
+    }
+
+    .room-panel {
+        padding: 18px;
+    }
+
+    .room-header {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .minimap {
+        width: 125px;
+        top: 7px;
+        right: 7px;
+        padding: 7px;
+    }
+
+    .minimap h3 {
+        font-size: 10px;
+    }
+
+    .mini-info {
+        font-size: 9px;
+    }
+
+    .game-header {
+        padding-right: 125px;
+    }
+
+    .game-chip {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .action-buttons button {
+        flex: 1 1 28%;
+        padding: 12px 7px;
+        font-size: 11px;
+    }
+
+    #gameCanvas {
+        min-height: 280px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+</style>/* 미니맵 */
+
+.minimap {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    width: 185px;
+    padding: 12px;
+    background: rgba(12,20,35,.94);
+    border: 1px solid #ffffff20;
+    border-radius: 18px;
+    z-index: 100;
+    box-shadow: 0 12px 35px #0006;
+    backdrop-filter: blur(15px);
+}
+
+.minimap h3 {
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+#miniCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mini-info {
+    color: #a9b7ce;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* 게임 조작 */
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 13px;
+}
+
+.key {
+    background: #26364f;
+    border: 1px solid #ffffff12;
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 11px;
+    color: #dce8ff;
+}
+
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.action-buttons button {
+    padding: 12px 15px;
+    border-radius: 12px;
+    background: #26364f;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.action-buttons .danger {
+    background: #a92d38;
+}
+
+/* 미션 진행도 */
+
+.progress-container {
+    background: #29364b;
+    height: 9px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 9px;
+}
+
+.progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg,#30d158,#70e89a);
+    transition: width .3s;
+}
+
+/* 채팅 */
+
+.chat-panel {
+    margin-top: 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 15px;
+}
+
+.chat-panel h3 {
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.chat-messages {
+    height: 140px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.8;
+    color: #dce5f5;
+}
+
+.chat-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.chat-row input {
+    min-width: 0;
+    flex: 1;
+    padding: 12px;
+    border-radius: 11px;
+    background: #0b1220;
+    color: white;
+    border: 1px solid var(--border);
+}
+
+.chat-row button {
+    background: var(--blue);
+    color: white;
+    border-radius: 11px;
+    padding: 0 18px;
+}
+
+/* 투표 */
+
+.vote-item {
+    padding: 14px;
+    background: #202d42;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    margin-top: 9px;
+    cursor: pointer;
+}
+
+.vote-item.selected {
+    border: 2px solid var(--blue);
+    background: #19365f;
+}
+
+/* 역할 */
+
+.role-icon {
+    font-size: 65px;
+    margin: 18px;
+}
+
+.role-good {
+    color: var(--green);
+    font-size: 31px;
+    font-weight: 900;
+}
+
+.role-bad {
+    color: var(--red);
+    font-size: 31px;
+    font-weight: 900;
+}
+
+/* 모바일 */
+
+@media(max-width:650px) {
+    .screen {
+        padding: 12px;
+    }
+
+    .card {
+        padding: 22px;
+    }
+
+    .brand h1 {
+        letter-spacing: -2px;
+    }
+
+    .room-panel {
+        padding: 18px;
+    }
+
+    .room-header {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .minimap {
+        width: 125px;
+        top: 7px;
+        right: 7px;
+        padding: 7px;
+    }
+
+    .minimap h3 {
+        font-size: 10px;
+    }
+
+    .mini-info {
+        font-size: 9px;
+    }
+
+    .game-header {
+        padding-right: 125px;
+    }
+
+    .game-chip {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .action-buttons button {
+        flex: 1 1 28%;
+        padding: 12px 7px;
+        font-size: 11px;
+    }
+
+    #gameCanvas {
+        min-height: 280px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+</style></head>
+
+<body>
+
+<!-- =========================
+     시작 화면
+========================= -->
+
+<section id="homeScreen" class="screen active">
 
     <div class="brand">
 
-      <div class="brand-logo">🏫</div>
+        <div class="brand-icon">🏫</div>
 
-      <div class="eyebrow" style="margin-top:25px">
-        MATH MYSTERY · ONLINE
-      </div>
+        <h1>비례식 학교.</h1>
 
-      <h1>비례식 학교<span style="color:var(--blue)">.</span></h1>
-
-      <p>
-        수학을 풀고, 진짜 범인을 찾아라.
-      </p>
-
-    </div>
-
-    <div class="glass panel"
-         style="max-width:460px;margin:auto">
-
-      <div class="center">
-
-        <div class="eyebrow">WELCOME TO SCHOOL</div>
-
-        <h2 style="font-size:25px;margin-bottom:8px">
-          학교에 입장하기
-        </h2>
-
-        <p class="muted" style="font-size:13px">
-          친구들과 함께하는 수학 추리 게임
+        <p>
+            수학을 풀어라. 시험지 도둑을 찾아라.
         </p>
 
-      </div>
+    </div>
 
-      <label class="input-label" for="nicknameInput">
-        닉네임
-      </label>
+    <div class="card glass">
 
-      <input
-        class="input"
-        id="nicknameInput"
-        maxlength="12"
-        placeholder="사용할 닉네임"
-        autocomplete="nickname"
-      >
+        <h2 class="card-title">
+            학교에 오신 것을 환영합니다.
+        </h2>
 
-      <label class="input-label" for="roomCodeInput">
-        방 번호
-      </label>
+        <p class="card-description">
+            친구들과 함께하는 수학 추리 멀티플레이 게임
+        </p>
 
-      <input
-        class="input"
-        id="roomCodeInput"
-        maxlength="4"
-        inputmode="numeric"
-        pattern="[0-9]{4}"
-        placeholder="4자리 숫자"
-        autocomplete="off"
-      >
+        <label class="section-label">
+            YOUR NICKNAME
+        </label>
 
-      <div class="button-stack">
+        <input
+            id="nickname"
+            class="input"
+            type="text"
+            maxlength="12"
+            autocomplete="nickname"
+            placeholder="닉네임을 입력하세요"
+        >
 
-        <button class="btn btn-primary"
-                onclick="joinRoom()">
-          학교 입장하기 →
+        <label class="section-label">
+            ROOM CODE
+        </label>
+
+        <input
+            id="roomCodeInput"
+            class="input room-input"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="0000"
+        >
+
+        <button
+            class="btn btn-primary"
+            id="joinRoomBtn"
+            onclick="joinRoom()">
+            학교 입장하기 →
         </button>
 
-        <button class="btn btn-secondary"
-                onclick="showInstructions()">
-          게임 방법 알아보기
+        <button
+            class="btn btn-secondary"
+            onclick="showModal('howModal')">
+            게임 방법 알아보기
         </button>
 
-        <button class="btn btn-warning"
-                onclick="openTeacherModal()">
-          👩‍🏫 교사용 · 방 만들기
+        <div class="divider"></div>
+
+        <button
+            class="btn btn-ghost"
+            onclick="showTeacherLogin()">
+            👩‍🏫 교사용 · 방 만들기
         </button>
 
-      </div>
+        <div class="lobby-status">
+            <span class="status-dot"></span>
+            <span id="connectionStatus">
+                연결 준비 중
+            </span>
+        </div>
 
-      <div class="divider"></div>
-
-      <p class="center muted"
-         style="font-size:11px;letter-spacing:1px">
-        DESIGNED FOR LEARNING
-      </p>
+        <p class="small-text">
+            최대 10명 · 최소 4명부터 시작 가능
+            <br>
+            PROPORTION SCHOOL © 2026
+        </p>
 
     </div>
 
-    <p class="center muted"
-       style="font-size:11px;margin-top:25px">
-      PROPORTION SCHOOL © 2026
-    </p>
-
-  </div>
 </section>
 
-<!-- TEACHER AUTH MODAL -->
+<!-- =========================
+     게임 방법
+========================= -->
 
-<div id="teacherModal" class="modal-backdrop">
+<div id="howModal" class="modal">
 
-  <div class="modal center">
+    <div class="modal-box glass">
 
-    <div class="modal-icon">🔐</div>
+        <h2>게임 방법</h2>
 
-    <div class="eyebrow">TEACHER ACCESS</div>
+        <p>
+            🟢 모범생은 수학 미션을 완료하세요.
+            <br>
+            🔴 시험지 도둑은 정체를 숨기고 방해하세요.
+            <br>
+            🚨 시체를 발견하면 신고할 수 있습니다.
+            <br>
+            🗳️ 회의에서 의심되는 사람에게 투표하세요.
+            <br>
+            🏆 모범생은 미션 완료 또는 도둑 추방으로 승리합니다.
+        </p>
 
-    <h2>교사 인증</h2>
-
-    <p class="muted">
-      인증에 성공하면 새로운 학교를 만들 수 있습니다.
-    </p>
-
-    <input
-      id="teacherPassword"
-      class="input"
-      type="password"
-      placeholder="교사용 비밀번호"
-      autocomplete="current-password"
-    >
-
-    <p id="teacherError"
-       style="color:var(--red);font-size:13px"></p>
-
-    <div class="button-stack">
-
-      <button class="btn btn-warning"
-              onclick="createTeacherRoom()">
-        인증하고 방 만들기
-      </button>
-
-      <button class="btn btn-secondary"
-              onclick="closeModal('teacherModal')">
-        취소
-      </button>
+        <button class="btn btn-primary"
+            onclick="closeModal('howModal')">
+            확인
+        </button>
 
     </div>
 
-  </div>
+</div><!-- =========================
+     교사 인증
+========================= -->
 
-</div>
+<div id="teacherModal" class="modal">
 
+    <div class="modal-box glass">
 
-<!-- INSTRUCTIONS MODAL -->
+        <div style="font-size:45px;margin-bottom:15px">
+            👩‍🏫
+        </div>
 
-<div id="instructionsModal" class="modal-backdrop">
+        <h2>교사 인증</h2>
 
-  <div class="modal"
-       style="max-height:85vh;overflow:auto">
+        <p>
+            교사용 비밀번호를 입력해 주세요.
+        </p>
 
-    <div class="center">
+        <input
+            id="teacherPassword"
+            class="input"
+            type="password"
+            inputmode="numeric"
+            maxlength="32"
+            autocomplete="off"
+            placeholder="비밀번호"
+        >
 
-      <div class="modal-icon">📖</div>
+        <p id="teacherError"
+            style="color:#ff6961;font-size:12px">
+        </p>
 
-      <div class="eyebrow">HOW TO PLAY</div>
+        <button
+            class="btn btn-primary"
+            id="createRoomBtn"
+            onclick="createRoom()">
+            새 교실 만들기
+        </button>
 
-      <h2>게임 방법</h2>
-
-    </div>
-
-    <div class="divider"></div>
-
-    <h3 style="color:var(--mint)">🎓 모범생</h3>
-
-    <p class="muted">
-      학교 곳곳을 돌아다니며 수학 미션을 해결하세요.
-      시험지 도둑을 찾아 투표로 퇴출시키세요.
-    </p>
-
-    <h3 style="color:var(--red)">😈 시험지 도둑</h3>
-
-    <p class="muted">
-      모범생을 방해하고 정전을 일으키세요.
-      들키지 않고 학교를 장악해야 합니다.
-    </p>
-
-    <div class="divider"></div>
-
-    <h3>⌨️ 조작 방법</h3>
-
-    <div style="line-height:2;color:#cbd7ec">
-
-      <div>WASD / 방향키 — 이동</div>
-      <div>E — 미션 / 긴급소집</div>
-      <div>R — 시체 신고</div>
-      <div>Q — 임포스터 기습</div>
-      <div>V — 벤트 이동</div>
+        <button
+            class="btn btn-ghost"
+            onclick="closeModal('teacherModal')">
+            취소
+        </button>
 
     </div>
 
-    <div class="divider"></div>
+</div>
 
-    <h3>🏆 승리 조건</h3>
+<!-- =========================
+     대기실
+========================= -->
 
-    <p class="muted">
-      모범생은 전체 미션 완료 또는 도둑 퇴출로 승리합니다.
-      도둑은 생존 인원이 모범생 이하가 되면 승리합니다.
-    </p>
+<section id="waitingScreen" class="screen">
 
-    <button class="btn btn-primary"
-            style="width:100%;margin-top:15px"
-            onclick="closeModal('instructionsModal')">
-      확인
-    </button>
+    <div class="room-panel glass">
 
-  </div>
+        <div class="room-header">
+
+            <div>
+                <p class="section-label">
+                    WAITING ROOM
+                </p>
+
+                <h2>친구들을 기다리는 중</h2>
+
+                <p style="color:var(--muted);margin-top:8px">
+                    방 번호
+                </p>
+
+                <div id="waitingRoomCode"
+                    class="room-code">
+                    0000
+                </div>
+            </div>
+
+            <div>
+                <div class="game-chip">
+                    <span id="hostLabel">참가자</span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:flex;justify-content:space-between">
+            <strong>참가자 목록</strong>
+            <span id="playerCount"
+                style="color:var(--blue)">
+                0 / 10
+            </span>
+        </div>
+
+        <div id="playerList"
+            class="player-grid">
+        </div>
+
+        <p id="waitingMessage"
+            class="small-text">
+            친구들이 들어오기를 기다리고 있습니다.
+        </p>
+
+        <div class="divider"></div>
+
+        <button
+            id="startGameBtn"
+            class="btn btn-primary hidden"
+            onclick="startGame()">
+            게임 시작하기 →
+        </button>
+
+        <button
+            class="btn btn-ghost"
+            onclick="copyRoomCode()">
+            방 번호 복사하기
+        </button>
+
+        <button
+            class="btn btn-danger"
+            onclick="leaveRoom()">
+            방 나가기
+        </button>
+
+    </div>
+
+</section><!-- =========================
+     게임 화면
+========================= -->
+
+<section id="gameScreen" class="screen">
+
+    <div class="game-container">
+
+        <div class="game-header">
+
+            <div class="game-chip">
+                👤 <span id="myNickname">학생</span>
+            </div>
+
+            <div class="game-chip">
+                📍 <span id="myLocation">중앙 복도</span>
+            </div>
+
+            <div class="game-chip">
+                👥 <span id="aliveCount">0</span>명 생존
+            </div>
+
+        </div>
+
+        <div class="game-chip">
+
+            <div style="display:flex;justify-content:space-between">
+                <strong>📚 학교 미션</strong>
+
+                <span id="missionCounter">
+                    0 / 0
+                </span>
+            </div>
+
+            <div class="progress-container">
+                <div id="missionProgress"
+                    class="progress-fill">
+                </div>
+            </div>
+
+        </div>
+
+        <br>
+
+        <canvas
+            id="gameCanvas"
+            width="950"
+            height="650"
+            aria-label="비례식 학교 게임 지도">
+        </canvas>
+
+        <div class="controls">
+
+            <span class="key">W A S D 이동</span>
+            <span class="key">방향키 이동</span>
+            <span class="key">E 상호작용</span>
+            <span class="key">R 신고</span>
+            <span class="key">Q 기습</span>
+            <span class="key">V 벤트</span>
+
+        </div>
+
+        <div class="action-buttons">
+
+            <button onclick="interact()">
+                E 미션
+            </button>
+
+            <button onclick="reportBody()">
+                R 신고
+            </button>
+
+            <button class="danger"
+                onclick="attackPlayer()">
+                Q 기습
+            </button>
+
+            <button onclick="useVent()">
+                V 벤트
+            </button>
+
+            <button onclick="emergencyMeeting()">
+                🚨 긴급 회의
+            </button>
+
+        </div>
+
+        <!-- 채팅 -->
+
+        <div class="chat-panel">
+
+            <h3>💬 학교 채팅</h3>
+
+            <div id="gameMessages"
+                class="chat-messages">
+            </div>
+
+            <div class="chat-row">
+
+                <input
+                    id="chatInput"
+                    type="text"
+                    maxlength="200"
+                    placeholder="메시지를 입력하세요..."
+                >
+
+                <button onclick="sendChat()">
+                    전송
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- 미니맵 -->
+
+    <div class="minimap">
+
+        <h3>🗺️ SCHOOL MAP</h3>
+
+        <canvas
+            id="miniCanvas"
+            width="240"
+            height="200">
+        </canvas>
+
+        <div class="mini-info">
+            현재 위치:
+            <span id="miniLocation">
+                중앙 복도
+            </span>
+
+            <br>
+
+            남은 미션:
+            <span id="remainingMissions">
+                0
+            </span>
+        </div>
+
+    </div>
+
+</section><!-- =========================
+     역할 공개
+========================= -->
+
+<div id="roleModal" class="modal">
+
+    <div class="modal-box glass">
+
+        <div class="role-icon" id="roleIcon">
+            🎓
+        </div>
+
+        <h2>당신의 역할</h2>
+
+        <div id="roleDisplay"
+            class="role-good">
+            모범생
+        </div>
+
+        <p id="roleDescription">
+            학교의 모든 미션을 완료하세요.
+        </p>
+
+        <button class="btn btn-primary"
+            onclick="closeRoleModal()">
+            게임 시작하기
+        </button>
+
+    </div>
 
 </div>
 
+<!-- =========================
+     수학 미션
+========================= -->
 
-<!-- ROLE MODAL -->
+<div id="missionModal" class="modal">
 
-<div id="roleModal" class="modal-backdrop">
+    <div class="modal-box glass">
 
-  <div class="modal center">
+        <div style="font-size:40px">📐</div>
 
-    <div id="roleIcon" class="modal-icon">🎓</div>
+        <h2 id="missionTitle">
+            수학 미션
+        </h2>
 
-    <div class="eyebrow">YOUR SECRET ROLE</div>
+        <p id="missionQuestion">
+            문제를 불러오는 중입니다.
+        </p>
 
-    <h2 id="roleTitle">역할 확인</h2>
+        <div id="missionAnswers"
+            style="margin-top:18px">
+        </div>
 
-    <p id="roleDescription" class="muted"></p>
+        <p id="missionFeedback"
+            style="margin-top:15px">
+        </p>
 
-    <button class="btn btn-primary"
-            style="width:100%;margin-top:20px"
-            onclick="closeModal('roleModal')">
-      확인
-    </button>
+        <button class="btn btn-ghost"
+            onclick="closeModal('missionModal')">
+            나가기
+        </button>
 
-  </div>
+    </div>
 
 </div>
 
+<!-- =========================
+     회의 및 투표
+========================= -->
 
-<div id="toast" class="toast"></div>
+<div id="meetingModal" class="modal">
 
-<script>
+    <div class="modal-box glass">
 
-/* =====================================
-   UI HELPERS
-===================================== */
+        <div style="font-size:42px">🚨</div>
 
-function $(id) {
-  return document.getElementById(id);
-}
+        <h2>긴급 회의</h2>
 
-function showToast(message) {
+        <p id="meetingDescription">
+            누가 시험지 도둑일까요?
+        </p>
 
-  const el = $("toast");
+        <div id="voteList"></div>
 
-  el.textContent = String(message);
+        <button
+            class="btn btn-primary"
+            id="voteButton"
+            onclick="submitVote()">
+            투표하기
+        </button>
 
-  el.classList.add("show");
+        <p id="voteResult"
+            style="margin-top:15px">
+        </p>
 
-  clearTimeout(window.toastTimer);
+    </div>
 
-  window.toastTimer = setTimeout(() => {
-    el.classList.remove("show");
-  }, 2600);
+</div>
 
-}
+<!-- =========================
+     게임 종료
+========================= -->
 
-function switchScreen(id) {
+<div id="resultModal" class="modal">
 
-  document.querySelectorAll(".screen").forEach(el => {
-    el.classList.remove("active");
-  });
+    <div class="modal-box glass">
 
-  const target = $(id);
+        <div style="font-size:55px">🏆</div>
 
-  if (target) {
-    target.classList.add("active");
-  }
+        <h2 id="resultTitle">
+            게임 종료
+        </h2>
 
-}
+        <p id="resultDescription"></p>
 
-function openModal(id) {
-  $(id)?.classList.add("show");
-}
+        <button class="btn btn-primary"
+            onclick="returnHome()">
+            로비로 돌아가기
+        </button>
 
-function closeModal(id) {
-  $(id)?.classList.remove("show");
-}
+    </div>
 
-function openTeacherModal() {
+</div>
 
-  $("teacherPassword").value = "";
-  $("teacherError").textContent = "";
+<!-- 알림 -->
 
-  openModal("teacherModal");
+<div id="toast" class="toast"></div><script>
 
-}
+/* =========================================
+   PROPORTION SCHOOL
+   MAIN GAME ENGINE
+========================================= */
 
-function showInstructions() {
-  openModal("instructionsModal");
-}
+/* 1. SUPABASE CONFIG */
 
-function validateNickname() {
+const SUPABASE_URL =
+    "https://jvlafadazjuxnrrqdvjn.supabase.co";
 
-  const nickname = $("nicknameInput").value.trim();
+const SUPABASE_KEY =
+    "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
 
-  if (!nickname) {
-    showToast("닉네임을 입력하세요.");
-    return null;
-  }
+const ROOM_API =
+    SUPABASE_URL + "/rest/v1/ipstj_rooms";
 
-  if (nickname.length > 12) {
-    showToast("닉네임은 12글자까지 가능합니다.");
-    return null;
-  }
+const TEACHER_AUTH_API =
+    SUPABASE_URL + "/functions/v1/teacher-auth";
 
-  if (/[<>\u0000-\u001f]/.test(nickname)) {
-    showToast("사용할 수 없는 문자가 포함되어 있습니다.");
-    return null;
-  }
 
-  return nickname;
+/* 2. GAME STATE */
 
-}
+const state = {
 
-function validateRoomCode() {
+    playerId: crypto.randomUUID(),
 
-  const code = $("roomCodeInput").value.trim();
+    nickname: "",
 
-  if (!/^\d{4}$/.test(code)) {
-    showToast("방 번호 4자리를 입력하세요.");
-    return null;
-  }
+    roomCode: "",
 
-  return code;
+    isHost: false,
 
-}
+    role: null,
 
-function generateRoomCode() {
+    gameStarted: false,
 
-  return String(
-    Math.floor(1000 + Math.random() * 9000)
-  );
+    gameEnded: false,
 
-}
+    selectedThieves: [],
 
-function escapeHTML(value) {
+    selectedVote: null,
 
-  return String(value).replace(
-    /[&<>"']/g,
-    char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-   })[char]
-  );
+    currentRoom: null,
 
-}
+    players: [],
 
-/* =====================================
-   KEYBOARD INPUT
-===================================== */
-
-document.addEventListener("keydown", event => {
-
-  if (
-    event.target instanceof HTMLInputElement ||
-    event.target instanceof HTMLTextAreaElement
-  ) {
-    return;
-  }
-
-  if (event.key === "Escape") {
-
-    document.querySelectorAll(".modal-backdrop.show")
-      .forEach(modal => {
-        modal.classList.remove("show");
-      });
-
-  }
-
-});
-
-$("roomCodeInput").addEventListener("input", event => {
-
-  event.target.value =
-    event.target.value.replace(/\D/g, "").slice(0, 4);
-
-});
-
-$("roomCodeInput").addEventListener("keydown", event => {
-
-  if (event.key === "Enter") {
-    joinRoom();
-  }
-
-});
-
-$("nicknameInput").addEventListener("keydown", event => {
-
-  if (event.key === "Enter") {
-    $("roomCodeInput").focus();
-  }
-
-});
-
-</script>
-
-<script>
-
-/* =====================================
-   SUPABASE REST API
-===================================== */
-
-async function supabaseRequest(path, options = {}) {
-
-  const response = await fetch(
-    TABLE_URL + path,
-    {
-      ...options,
-
-      headers: {
-
-        "apikey": SUPABASE_KEY,
-
-        "Authorization":
-          "Bearer " + SUPABASE_KEY,
-
-        "Content-Type": "application/json",
-
-        "Prefer": "return=representation",
-
-        ...options.headers
-
-      }
-    }
-  );
-
-  const responseText = await response.text();
-
-  let result = null;
-
-  if (responseText) {
-
-    try {
-      result = JSON.parse(responseText);
-    } catch {
-      result = responseText;
-    }
-
-  }
-
-  if (!response.ok) {
-
-    const message =
-      result?.message ||
-      result?.details ||
-      result?.hint ||
-      "HTTP " + response.status;
-
-    throw new Error(message);
-
-  }
-
-  return result;
-
-}
-
-/* =====================================
-   ROOM READ
-===================================== */
-
-async function getRoom(code) {
-
-  const query =
-    "?code=eq." +
-    encodeURIComponent(code) +
-    "&select=code,data";
-
-  const result = await supabaseRequest(query);
-
-  return result?.at(0) || null;
-
-}
-
-/* =====================================
-   ROOM INSERT
-===================================== */
-
-async function insertRoom(code, data) {
-
-  return await supabaseRequest("", {
-
-    method: "POST",
-
-    body: JSON.stringify({
-      code,
-      data
-    })
-
-  });
-
-}
-
-/* =====================================
-   ROOM UPDATE
-===================================== */
-
-async function updateRoom(code, data) {
-
-  return await supabaseRequest(
-    "?code=eq." + encodeURIComponent(code),
-    {
-
-      method: "PATCH",
-
-      body: JSON.stringify({
-        data
-      })
-
-    }
-  );
-
-}
-
-/* =====================================
-   ROOM DELETE
-===================================== */
-
-async function deleteRoom(code) {
-
-  return await supabaseRequest(
-    "?code=eq." + encodeURIComponent(code),
-    {
-      method: "DELETE"
-    }
-  );
-
-}
-
-/* =====================================
-   ROOM REFRESH
-===================================== */
-
-async function refreshRoom() {
-
-  if (!GAME_STATE.roomCode) {
-    return null;
-  }
-
-  const room = await getRoom(GAME_STATE.roomCode);
-
-  if (!room) {
-    throw new Error("방이 삭제되었습니다.");
-  }
-
-  GAME_STATE.currentRoom = room.data;
-
-  return room.data;
-
-}
-
-</script>
-
-<script>
-
-/* =====================================
-   PLAYER STRUCTURE
-===================================== */
-
-function createPlayer(nickname, isTeacher = false) {
-
-  return {
-
-    id: crypto.randomUUID(),
-
-    nickname,
-
-    isTeacher,
-
-    alive: true,
-
-    x: 600,
-    y: 400,
-
-    area: "중앙 복도",
-
-    completedTasks: [],
-
-    connected: true,
-
-    lastSeen: Date.now()
-
-  };
-
-}
-
-/* =====================================
-   ROOM STRUCTURE
-===================================== */
-
-function createRoomData(code, teacher) {
-
-  return {
-
-    code,
-
-    status: "waiting",
-
-    createdAt: Date.now(),
-
-    teacherId: teacher.id,
-
-    players: [teacher],
-
-    /*
-      실제 역할은 여기에 저장하지 않습니다.
-      본인 역할은 서버 인증 후 별도 전달합니다.
-    */
-
-    impostorIds: [],
-
-    selectedImpostorIds: [],
-
-    totalTasks: CONFIG.TASK_COUNT,
-
-    tasksCompleted: 0,
-
-    meeting: {
-
-      active: false,
-
-      votes: {},
-
-      messages: [],
-
-      startedAt: null
-
+    position: {
+        x: 475,
+        y: 325
     },
+
+    direction: {
+        x: 0,
+        y: 0
+    },
+
+    currentLocation: "중앙 복도",
+
+    missions: [],
+
+    completedMissions: [],
 
     bodies: [],
 
-    sabotage: {
+    chat: [],
 
-      blackout: false,
+    meeting: false,
 
-      blackoutUntil: 0
+    alive: true,
 
-    },
+    keys: {},
 
-    game: {
+    lastSync: 0
 
-      winner: null,
+};
 
-      ended: false,
 
-      startedAt: null
+/* 3. SUPABASE HEADERS */
 
-    },
+function supabaseHeaders(extra = {}) {
 
-    revision: 1
-
-  };
-
-}
-
-/* =====================================
-   PLAYER HELPERS
-===================================== */
-
-function getCurrentPlayer(roomData = GAME_STATE.currentRoom) {
-
-  if (!roomData) {
-    return null;
-  }
-
-  return roomData.players.find(
-    player => player.id === GAME_STATE.playerId
-  ) || null;
-
-}
-
-function isRoomTeacher(roomData = GAME_STATE.currentRoom) {
-
-  return Boolean(
-    roomData &&
-    roomData.teacherId === GAME_STATE.playerId
-  );
-
-}
-
-function getPlayerCount(roomData = GAME_STATE.currentRoom) {
-
-  return roomData?.players?.length || 0;
-
-}
-
-function isRoomFull(roomData = GAME_STATE.currentRoom) {
-
-  return getPlayerCount(roomData) >= CONFIG.MAX_PLAYERS;
-
-}
-
-function countAlivePlayers(roomData = GAME_STATE.currentRoom) {
-
-  return roomData.players.filter(
-    player => player.alive
-  ).length;
-
-}
-
-function countAliveImpostors(roomData = GAME_STATE.currentRoom) {
-
-  const ids = roomData.impostorIds || [];
-
-  return roomData.players.filter(
-    player =>
-      player.alive &&
-      ids.includes(player.id)
-  ).length;
-
-}
-
-</script>
-
-<script>
-
-/* =====================================
-   TEACHER AUTHENTICATION
-===================================== */
-
-async function verifyTeacherPassword(password) {
-
-  if (!password) {
-    throw new Error("비밀번호를 입력하세요.");
-  }
-
-  const response = await fetch(
-    TEACHER_AUTH_URL,
-    {
-
-      method: "POST",
-
-      headers: {
-
+    return {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
         "Content-Type": "application/json",
+        ...extra
+    };
 
-        "apikey": SUPABASE_KEY
+}
 
-      },
 
-      body: JSON.stringify({
-        password
-      })
+/* 4. COMMON API */
 
+async function supabaseRequest(
+    url,
+    options = {}
+) {
+
+    const response = await fetch(url, {
+        ...options,
+
+        headers: {
+            ...supabaseHeaders(),
+            ...(options.headers || {})
+        }
+    });
+
+    const text = await response.text();
+
+    let result = null;
+
+    try {
+        result = text ? JSON.parse(text) : null;
+    } catch {
+        result = text;
     }
-  );
 
-  const result = await response.json();
+    if (!response.ok) {
 
-  if (!response.ok || result.authorized !== true) {
+        const message =
+            typeof result === "object" && result
+                ? result.message || result.error || "요청 실패"
+                : "서버 요청 실패";
 
-    throw new Error(
-      result.message ||
-      "교사 인증에 실패했습니다."
+        throw new Error(message);
+    }
+
+    return result;
+
+}
+
+
+/* 5. SCREEN MANAGEMENT */
+
+function showScreen(id) {
+
+    document.querySelectorAll(".screen")
+        .forEach(screen => {
+            screen.classList.remove("active");
+        });
+
+    const target = document.getElementById(id);
+
+    if (target) {
+        target.classList.add("active");
+    }
+
+}
+
+
+function showModal(id) {
+
+    const modal = document.getElementById(id);
+
+    if (modal) {
+        modal.classList.add("show");
+    }
+
+}
+
+
+function closeModal(id) {
+
+    const modal = document.getElementById(id);
+
+    if (modal) {
+        modal.classList.remove("show");
+    }
+
+}
+
+
+function showToast(message) {
+
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+
+    toast.classList.add("show");
+
+    clearTimeout(showToast.timer);
+
+    showToast.timer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2500);
+
+}
+
+
+/* 6. CONNECTION STATUS */
+
+function setConnectionStatus(message, online = false) {
+
+    const element =
+        document.getElementById("connectionStatus");
+
+    if (!element) return;
+
+    element.textContent = message;
+
+    element.style.color =
+        online ? "#30d158" : "#ffb340";
+
+}
+
+
+/* 7. INPUT VALIDATION */
+
+function getNickname() {
+
+    const input =
+        document.getElementById("nickname");
+
+    const nickname = input.value.trim();
+
+    if (!nickname) {
+        showToast("닉네임을 입력해 주세요.");
+        input.focus();
+        return null;
+    }
+
+    if (nickname.length > 12) {
+        showToast("닉네임은 12자 이내로 입력하세요.");
+        return null;
+    }
+
+    return nickname;
+
+}
+
+
+function getRoomCode() {
+
+    const code =
+        document.getElementById("roomCodeInput")
+            .value.trim();
+
+    if (!/^[0-9]{4}$/.test(code)) {
+
+        showToast("방 번호 4자리를 입력해 주세요.");
+
+        return null;
+    }
+
+    return code;
+
+}
+
+
+/* 8. TEACHER LOGIN */
+
+function showTeacherLogin() {
+
+    const password =
+        document.getElementById("teacherPassword");
+
+    const error =
+        document.getElementById("teacherError");
+
+    password.value = "";
+
+    error.textContent = "";
+
+    showModal("teacherModal");
+
+    setTimeout(() => password.focus(), 100);
+
+}
+
+
+/* 9. TEACHER AUTHENTICATION */
+
+async function verifyTeacher(password) {
+
+    const response = await fetch(
+        TEACHER_AUTH_API,
+        {
+            method: "POST",
+
+            headers: supabaseHeaders(),
+
+            body: JSON.stringify({
+                password: password
+            })
+        }
     );
 
-  }
+    let result;
 
-  if (!result.teacherToken) {
-    throw new Error("인증 토큰을 받지 못했습니다.");
-  }
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("인증 서버 응답을 확인할 수 없습니다.");
+    }
 
-  return result.teacherToken;
+    if (!response.ok || result?.authorized !== true) {
+
+        throw new Error(
+            result?.message || "교사 인증에 실패했습니다."
+        );
+    }
+
+    return result;
 
 }
 
-/* =====================================
-   CREATE TEACHER ROOM
-===================================== */
 
-async function createTeacherRoom() {
+/* 10. RANDOM ROOM CODE */
 
-  const password = $("teacherPassword").value;
+function generateRoomCode() {
 
-  const errorEl = $("teacherError");
+    const number =
+        crypto.getRandomValues(
+            new Uint32Array(1)
+        ).at(0) % 10000;
 
-  errorEl.textContent = "";
+    return String(number).padStart(4, "0");
 
-  try {
+}
 
-    const nickname = validateNickname();
+
+/* 11. CREATE ROOM */
+
+async function createRoom() {
+
+    const password =
+        document.getElementById("teacherPassword").value;
+
+    const error =
+        document.getElementById("teacherError");
+
+    const button =
+        document.getElementById("createRoomBtn");
+
+    const nickname = getNickname();
 
     if (!nickname) return;
 
     if (!password) {
-      throw new Error("비밀번호를 입력하세요.");
+
+        error.textContent =
+            "교사용 비밀번호를 입력해 주세요.";
+
+        return;
     }
 
-    showToast("교사 인증 중...");
+    button.disabled = true;
 
-    const teacherToken =
-      await verifyTeacherPassword(password);
+    button.textContent = "인증 중...";
 
-    GAME_STATE.teacherToken = teacherToken;
+    error.textContent = "";
 
-    let createdRoom = null;
+    try {
 
-    for (let attempt = 0; attempt < 20; attempt++) {
+        // 서버에서 교사 인증
+        const auth = await verifyTeacher(password);
 
-      const code = generateRoomCode();
-
-      const teacher = createPlayer(nickname, true);
-
-      const roomData = createRoomData(code, teacher);
-
-      try {
-
-        await insertRoom(code, roomData);
-
-        createdRoom = roomData;
-
-        break;
-
-      } catch (error) {
-
-        // 방 번호 중복인 경우 다시 생성
-        if (
-          !String(error.message).toLowerCase()
-            .includes("duplicate")
-        ) {
-          throw error;
+        if (!auth) {
+            throw new Error("교사 인증 실패");
         }
 
-      }
+        state.nickname = nickname;
+
+        state.isHost = true;
+
+        state.roomCode = generateRoomCode();
+
+        const host = {
+
+            id: state.playerId,
+
+            nickname: nickname,
+
+            isHost: true,
+
+            alive: true,
+
+            ready: true,
+
+            position: {
+                x: 475,
+                y: 325
+            }
+
+        };
+
+        const roomData = {
+
+            status: "waiting",
+
+            hostId: state.playerId,
+
+            players: [host],
+
+            selectedThieves: [],
+
+            messages: [],
+
+            missions: [],
+
+            completedMissions: [],
+
+            meeting: false,
+
+            bodies: [],
+
+            createdAt: new Date().toISOString()
+
+        };
+
+        await supabaseRequest(
+            ROOM_API,
+            {
+                method: "POST",
+
+                headers: {
+                    "Prefer": "return=representation"
+                },
+
+                body: JSON.stringify({
+                    code: state.roomCode,
+                    data: roomData
+                })
+            }
+        );
+
+        state.currentRoom = roomData;
+
+        state.players = [host];
+
+        closeModal("teacherModal");
+
+        openWaitingRoom();
+
+        showToast("새 교실이 생성되었습니다!");
+
+    } catch (error) {
+
+        console.error("CREATE ROOM ERROR:", error);
+
+        document.getElementById("teacherError")
+            .textContent = error.message;
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent = "새 교실 만들기";
 
     }
-
-    if (!createdRoom) {
-      throw new Error("방 생성에 실패했습니다.");
-    }
-
-    GAME_STATE.roomCode = createdRoom.code;
-
-    GAME_STATE.playerId =
-      createdRoom.teacherId;
-
-    GAME_STATE.nickname = nickname;
-
-    GAME_STATE.isTeacher = true;
-
-    GAME_STATE.currentRoom = createdRoom;
-
-    GAME_STATE.lastRevision = 1;
-
-    $("teacherPassword").value = "";
-
-    closeModal("teacherModal");
-
-    showToast("학교가 만들어졌습니다!");
-
-    renderWaitingRoom(createdRoom);
-
-    startRoomPolling();
-
-  } catch (error) {
-
-    errorEl.textContent = error.message;
-
-  }
 
 }
 
-</script>
 
-<script>
-
-/* =====================================
-   JOIN ROOM
-===================================== */
+/* 12. JOIN ROOM */
 
 async function joinRoom() {
 
-  const nickname = validateNickname();
+    const nickname = getNickname();
 
-  if (!nickname) return;
+    const code = getRoomCode();
 
-  const code = validateRoomCode();
+    if (!nickname || !code) return;
 
-  if (!code) return;
+    const button =
+        document.getElementById("joinRoomBtn");
 
-  try {
+    button.disabled = true;
 
-    showToast("학교를 확인하고 있습니다...");
+    button.textContent = "입장 중...";
 
-    const room = await getRoom(code);
+    try {
 
-    if (!room) {
-      throw new Error("존재하지 않는 방입니다.");
-    }
+        const url =
+            ROOM_API +
+            "?code=eq." +
+            encodeURIComponent(code) +
+            "&select=code,data";
 
-    const roomData = room.data;
+        const rooms =
+            await supabaseRequest(url);
 
-    if (!roomData ||
-        !Array.isArray(roomData.players)) {
-
-      throw new Error("방 데이터가 올바르지 않습니다.");
-
-    }
-
-    if (roomData.status !== "waiting") {
-
-      throw new Error("이미 게임이 시작되었습니다.");
-
-    }
-
-    if (roomData.players.length >= CONFIG.MAX_PLAYERS) {
-
-      throw new Error("방 인원이 가득 찼습니다.");
-
-    }
-
-    const duplicate = roomData.players.some(
-      player =>
-        player.nickname.toLowerCase() ===
-        nickname.toLowerCase()
-    );
-
-    if (duplicate) {
-
-      throw new Error("이미 사용 중인 닉네임입니다.");
-
-    }
-
-    const player = createPlayer(nickname, false);
-
-    /*
-      운영 환경에서는 이 부분을
-      서버의 원자적 join-room 함수로 교체해야 합니다.
-
-      직접 JSONB 전체를 덮어쓰면 동시 참가 시
-      참가자 정보가 사라질 수 있습니다.
-    */
-
-    const joined = await fetch(
-      SUPABASE_URL +
-      "/functions/v1/join-room",
-      {
-
-        method: "POST",
-
-        headers: {
-
-          "Content-Type": "application/json",
-
-          "apikey": SUPABASE_KEY
-
-        },
-
-        body: JSON.stringify({
-
-          code,
-
-          nickname,
-
-          playerId: player.id
-
-        })
-
-      }
-    );
-
-    const joinedData = await joined.json();
-
-    if (!joined.ok || !joinedData.success) {
-
-      throw new Error(
-        joinedData.message ||
-        "방 참가에 실패했습니다."
-      );
-
-    }
-
-    GAME_STATE.roomCode = code;
-
-    GAME_STATE.playerId = player.id;
-
-    GAME_STATE.nickname = nickname;
-
-    GAME_STATE.isTeacher = false;
-
-    GAME_STATE.currentRoom =
-      joinedData.room || roomData;
-
-    GAME_STATE.lastRevision =
-      GAME_STATE.currentRoom.revision || 0;
-
-    showToast("학교에 입장했습니다!");
-
-    renderWaitingRoom(GAME_STATE.currentRoom);
-
-    startRoomPolling();
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-</script>
-
-<!-- WAITING ROOM -->
-
-<section id="waitingScreen" class="screen">
-
-  <div class="container">
-
-    <div class="glass panel">
-
-      <div class="center">
-
-        <div class="eyebrow">SCHOOL LOBBY</div>
-
-        <h1 style="font-size:36px">
-          입장 대기실
-        </h1>
-
-        <p class="muted">
-          친구들이 모두 모이면 수업을 시작하세요.
-        </p>
-
-      </div>
-
-      <div style="
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        flex-wrap:wrap;
-        gap:15px;
-        margin:25px 0;
-      ">
-
-        <div>
-          <div class="eyebrow">ROOM CODE</div>
-
-          <div id="waitingRoomCode"
-               style="
-                 font-size:40px;
-                 font-weight:900;
-                 letter-spacing:8px;
-                 color:var(--blue);
-               ">
-            0000
-          </div>
-        </div>
-
-        <button class="btn btn-secondary"
-                onclick="copyRoomCode()">
-          📋 방 번호 복사
-        </button>
-
-      </div>
-
-      <div class="divider"></div>
-
-      <div style="
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:10px;
-      ">
-
-        <h2 style="font-size:19px">
-          참가자
-        </h2>
-
-        <div id="playerCount"
-             class="eyebrow">
-          1 / 10
-        </div>
-
-      </div>
-
-      <div id="playerList"
-           style="
-             display:grid;
-             grid-template-columns:
-               repeat(auto-fit,minmax(210px,1fr));
-             gap:12px;
-             margin-top:15px;
-           ">
-      </div>
-
-      <div class="divider"></div>
-
-      <div class="center">
-
-        <div id="waitingStatus"
-             class="muted">
-          최소 4명이 모여야 게임을 시작할 수 있습니다.
-        </div>
-
-        <div class="button-stack">
-
-          <button
-            id="startGameButton"
-            class="btn btn-mint hidden"
-            onclick="startGame()"
-            disabled
-          >
-            ▶ 게임 시작
-          </button>
-
-          <button
-            class="btn btn-secondary"
-            onclick="leaveRoom()"
-          >
-            나가기
-          </button>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </div>
-
-</section>
-
-
-<style>
-
-.player-card {
-  background: rgba(255,255,255,.045);
-  border: 1px solid var(--border);
-  border-radius: 17px;
-  padding: 15px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.player-avatar {
-  width: 43px;
-  height: 43px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: linear-gradient(135deg,#547eea,#7a70db);
-  font-size: 21px;
-}
-
-.player-name {
-  font-weight: 800;
-  font-size: 14px;
-}
-
-.player-role {
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 4px;
-}
-
-.teacher-tag {
-  color: var(--orange);
-  font-size: 10px;
-  font-weight: 800;
-  margin-top: 5px;
-}
-
-</style>
-
-
-<script>
-
-/* =====================================
-   RENDER WAITING ROOM
-===================================== */
-
-function renderWaitingRoom(roomData) {
-
-  GAME_STATE.currentRoom = roomData;
-
-  switchScreen("waitingScreen");
-
-  $("waitingRoomCode").textContent =
-    roomData.code;
-
-  $("playerCount").textContent =
-    roomData.players.length + " / " +
-    CONFIG.MAX_PLAYERS;
-
-  const list = $("playerList");
-
-  list.replaceChildren();
-
-  roomData.players.forEach(player => {
-
-    const card = document.createElement("div");
-
-    card.className = "player-card";
-
-    const avatar = document.createElement("div");
-
-    avatar.className = "player-avatar";
-
-    avatar.textContent = player.isTeacher
-      ? "👩‍🏫"
-      : "🧑‍🎓";
-
-    const info = document.createElement("div");
-
-    info.style.flex = "1";
-
-    const name = document.createElement("div");
-
-    name.className = "player-name";
-
-    name.textContent = player.nickname;
-
-    const role = document.createElement("div");
-
-    role.className = "player-role";
-
-    role.textContent = player.isTeacher
-      ? "방장 · 교사"
-      : "참가자";
-
-    info.append(name, role);
-
-    if (player.isTeacher) {
-
-      const tag = document.createElement("div");
-
-      tag.className = "teacher-tag";
-
-      tag.textContent = "HOST";
-
-      info.append(tag);
-
-    }
-
-    card.append(avatar, info);
-
-    /*
-      11번 조각에서 교사용 도둑 지정 버튼을 추가합니다.
-    */
-
-    list.append(card);
-
-  });
-
-  const count = roomData.players.length;
-
-  const enoughPlayers =
-    count >= CONFIG.MIN_PLAYERS;
-
-  const teacher = isRoomTeacher(roomData);
-
-  $("waitingStatus").textContent =
-    enoughPlayers
-      ? "참가자가 모였습니다. 게임을 시작할 수 있습니다."
-      : "게임 시작까지 " +
-        (CONFIG.MIN_PLAYERS - count) +
-        "명이 더 필요합니다.";
-
-  const startButton = $("startGameButton");
-
-  startButton.classList.toggle(
-    "hidden",
-    !teacher
-  );
-
-  startButton.disabled =
-    !teacher || !enoughPlayers;
-
-}
-
-/* =====================================
-   COPY ROOM CODE
-===================================== */
-
-async function copyRoomCode() {
-
-  const code = GAME_STATE.roomCode;
-
-  if (!code) return;
-
-  try {
-
-    await navigator.clipboard.writeText(code);
-
-    showToast("방 번호가 복사되었습니다!");
-
-  } catch {
-
-    showToast("방 번호: " + code);
-
-  }
-
-}
-
-/* =====================================
-   ROOM POLLING
-===================================== */
-
-function startRoomPolling() {
-
-  stopRoomPolling();
-
-  GAME_STATE.polling = true;
-
-  GAME_STATE.pollTimer = setInterval(
-    async () => {
-
-      if (!GAME_STATE.roomCode) return;
-
-      try {
-
-        const room = await getRoom(
-          GAME_STATE.roomCode
-        );
+        const room = rooms.at(0);
 
         if (!room) {
 
-          stopRoomPolling();
-
-          showToast("방이 종료되었습니다.");
-
-          switchScreen("lobbyScreen");
-
-          return;
+            throw new Error("존재하지 않는 방입니다.");
 
         }
 
         const data = room.data;
 
-        if (!data) return;
+        if (data.status !== "waiting") {
 
-        GAME_STATE.currentRoom = data;
-
-        if (
-          data.revision !== GAME_STATE.lastRevision
-        ) {
-
-          GAME_STATE.lastRevision =
-            data.revision || 0;
-
-          if (data.status === "waiting") {
-
-            renderWaitingRoom(data);
-
-          } else if (data.status === "playing") {
-
-            stopRoomPolling();
-
-            /*
-              11~20번 조각에서 게임 화면과
-              개인 역할 정보를 연결합니다.
-            */
-
-            if (typeof enterGame === "function") {
-              enterGame(data);
-            }
-
-          }
+            throw new Error("이미 게임이 시작된 방입니다.");
 
         }
 
-      } catch (error) {
+        const players = Array.isArray(data.players)
+            ? data.players
+            : [];
 
-        console.warn("Room polling error:", error);
+        if (
+            players.some(player =>
+                player.id === state.playerId
+            )
+        ) {
 
-      }
+            throw new Error("이미 참가한 방입니다.");
 
-    },
-    CONFIG.POLL_INTERVAL
-  );
+        }
+
+        if (players.length >= 10) {
+
+            throw new Error("방이 가득 찼습니다.");
+
+        }
+
+        if (
+            players.some(player =>
+                player.nickname === nickname
+            )
+        ) {
+
+            throw new Error("이미 사용 중인 닉네임입니다.");
+
+        }
+
+        const newPlayer = {
+
+            id: state.playerId,
+
+            nickname: nickname,
+
+            isHost: false,
+
+            alive: true,
+
+            ready: true,
+
+            position: {
+                x: 475,
+                y: 325
+            }
+
+        };
+
+        const updatedData = {
+            ...data,
+            players: [...players, newPlayer]
+        };
+
+        // 기본 REST 갱신.
+        // 동시 참가의 원자적 처리는 서버 측 함수로 보강해야 함.
+        await supabaseRequest(
+            ROOM_API + "?code=eq." + encodeURIComponent(code),
+            {
+                method: "PATCH",
+
+                headers: {
+                    "Prefer": "return=representation"
+                },
+
+                body: JSON.stringify({
+                    data: updatedData
+                })
+            }
+        );
+
+        state.nickname = nickname;
+
+        state.roomCode = code;
+
+        state.currentRoom = updatedData;
+
+        state.players = updatedData.players;
+
+        state.isHost = false;
+
+        openWaitingRoom();
+
+        showToast("교실에 입장했습니다!");
+
+    } catch (error) {
+
+        console.error("JOIN ROOM ERROR:", error);
+
+        showToast(error.message);
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent = "학교 입장하기 →";
+
+    }
 
 }
 
-function stopRoomPolling() {
 
-  if (GAME_STATE.pollTimer) {
+/* 13. OPEN WAITING ROOM */
 
-    clearInterval(GAME_STATE.pollTimer);
+function openWaitingRoom() {
 
-    GAME_STATE.pollTimer = null;
+    document.getElementById("waitingRoomCode")
+        .textContent = state.roomCode;
 
-  }
+    document.getElementById("hostLabel")
+        .textContent = state.isHost
+            ? "👩‍🏫 교사"
+            : "🎓 학생";
 
-  GAME_STATE.polling = false;
+    showScreen("waitingScreen");
+
+    renderPlayerList();
 
 }
 
-/* =====================================
-   LEAVE ROOM
-===================================== */
+
+/* 14. PLAYER LIST */
+
+function renderPlayerList() {
+
+    const container =
+        document.getElementById("playerList");
+
+    container.replaceChildren();
+
+    const players = state.players || [];
+
+    players.forEach(player => {
+
+        const card =
+            document.createElement("div");
+
+        card.className = "player-card";
+
+        const information =
+            document.createElement("div");
+
+        information.style.display = "flex";
+
+        information.style.alignItems = "center";
+
+        information.style.gap = "9px";
+
+        const avatar =
+            document.createElement("div");
+
+        avatar.className = "player-avatar";
+
+        avatar.textContent =
+            player.isHost ? "👩‍🏫" : "🎓";
+
+        const name =
+            document.createElement("strong");
+
+        name.textContent = player.nickname;
+
+        information.append(avatar, name);
+
+        card.append(information);
+
+        if (player.isHost) {
+
+            const hostLabel =
+                document.createElement("small");
+
+            hostLabel.textContent = "방장";
+
+            card.append(hostLabel);
+
+        }
+
+        if (
+            state.isHost &&
+            !player.isHost
+        ) {
+
+            const toggle =
+                document.createElement("button");
+
+            toggle.className = "thief-toggle";
+
+            const selected =
+                state.selectedThieves.includes(player.id);
+
+            toggle.textContent =
+                selected ? "도둑 지정됨" : "도둑 지정";
+
+            toggle.setAttribute(
+                "aria-pressed",
+                String(selected)
+            );
+
+            toggle.onclick = () => {
+
+                toggleThief(player.id);
+
+            };
+
+            card.append(toggle);
+
+        }
+
+        container.append(card);
+
+    });
+
+    document.getElementById("playerCount")
+        .textContent = players.length + " / 10명";
+
+    const startButton =
+        document.getElementById("startGameBtn");
+
+    startButton.classList.toggle(
+        "hidden",
+        !state.isHost
+    );
+
+    startButton.disabled =
+        players.length < 4 ||
+        players.length > 10;
+
+    document.getElementById("waitingMessage")
+        .textContent =
+            players.length < 4
+                ? "최소 4명이 모여야 게임을 시작할 수 있습니다."
+                : "교사가 게임을 시작할 수 있습니다.";
+
+}
+
+
+/* 15. THIEF SELECTION */
+
+function toggleThief(playerId) {
+
+    if (!state.isHost) return;
+
+    const player =
+        state.players.find(item =>
+            item.id === playerId
+        );
+
+    if (!player || player.isHost) return;
+
+    if (
+        state.selectedThieves.includes(playerId)
+    ) {
+
+        state.selectedThieves =
+            state.selectedThieves.filter(
+                id => id !== playerId
+            );
+
+    } else {
+
+        const maximum =
+            state.players.length >= 7 ? 2 : 1;
+
+        if (
+            state.selectedThieves.length >= maximum
+        ) {
+
+            showToast(
+                "지정할 수 있는 도둑 수를 초과했습니다."
+            );
+
+            return;
+        }
+
+        state.selectedThieves.push(playerId);
+
+    }
+
+    renderPlayerList();
+
+}
+
+
+/* 16. COPY ROOM CODE */
+
+async function copyRoomCode() {
+
+    try {
+
+        await navigator.clipboard.writeText(
+            state.roomCode
+        );
+
+        showToast("방 번호를 복사했습니다!");
+
+    } catch {
+
+        showToast(
+            "방 번호: " + state.roomCode
+        );
+
+    }
+
+}
+
+
+/* 17. LEAVE ROOM */
 
 async function leaveRoom() {
 
-  stopRoomPolling();
-
-  GAME_STATE.roomCode = null;
-
-  GAME_STATE.playerId = null;
-
-  GAME_STATE.nickname = "";
-
-  GAME_STATE.currentRoom = null;
-
-  GAME_STATE.teacherToken = null;
-
-  GAME_STATE.isTeacher = false;
-
-  showToast("학교에서 나왔습니다.");
-
-  switchScreen("lobbyScreen");
-
-}
-
-</script>
-
-<script>
-
-/* =====================================
-   IMPOSTOR SELECTION
-===================================== */
-
-function toggleImpostor(playerId) {
-
-  if (!GAME_STATE.isTeacher) {
-    showToast("교사만 도둑을 지정할 수 있습니다.");
-    return;
-  }
-
-  const room = GAME_STATE.currentRoom;
-
-  if (!room || room.status !== "waiting") return;
-
-  if (playerId === room.teacherId) {
-    showToast("교사는 도둑으로 지정할 수 없습니다.");
-    return;
-  }
-
-  const player = room.players.find(
-    item => item.id === playerId
-  );
-
-  if (!player) return;
-
-  const selected = room.selectedImpostorIds || [];
-
-  const exists = selected.includes(playerId);
-
-  if (exists) {
-
-    room.selectedImpostorIds =
-      selected.filter(id => id !== playerId);
-
-  } else {
-
-    const maximum = room.players.length >=
-      CONFIG.IMPOSTOR_THRESHOLD ? 2 : 1;
-
-    if (selected.length >= maximum) {
-      showToast("지정 가능한 도둑 수를 초과했습니다.");
-      return;
+    if (!confirm("정말 방을 나가시겠습니까?")) {
+        return;
     }
 
-    room.selectedImpostorIds.push(playerId);
+    showToast("방에서 나갑니다.");
 
-  }
+    state.roomCode = "";
 
-  saveTeacherSelection(room);
+    state.currentRoom = null;
+
+    state.players = [];
+
+    state.selectedThieves = [];
+
+    state.role = null;
+
+    state.gameStarted = false;
+
+    showScreen("homeScreen");
 
 }
 
-/* =====================================
-   SAVE TEACHER SELECTION
-===================================== */
 
-async function saveTeacherSelection(room) {
+/* 18. INITIALIZATION */
 
-  try {
+function initializeGame() {
 
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "select-impostors",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId,
-        selectedIds: room.selectedImpostorIds
-      }
+    setConnectionStatus(
+        "Supabase 연결 확인 중..."
     );
 
-    if (!result.success) {
-      throw new Error(result.message || "저장 실패");
+    document.getElementById("roomCodeInput")
+        .addEventListener("input", event => {
+
+            event.target.value =
+                event.target.value
+                    .replace(/[^0-9]/g, "")
+                    .slice(0, 4);
+
+        });
+
+    document.getElementById("teacherPassword")
+        .addEventListener("keydown", event => {
+
+            if (event.key === "Enter") {
+                createRoom();
+            }
+
+        });
+
+    document.getElementById("chatInput")
+        .addEventListener("keydown", event => {
+
+            if (event.key === "Enter") {
+                sendChat();
+            }
+
+        });
+
+    setConnectionStatus(
+        "Supabase 설정 완료",
+        true
+    );
+
+}
+
+
+/* 19. STARTUP */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    initializeGame
+);
+
+</script>/* =========================================
+   11. ROOM REALTIME SYNCHRONIZATION
+========================================= */
+
+let roomSyncTimer = null;
+let roomSyncBusy = false;
+let roomRevision = 0;
+
+async function fetchRoom() {
+
+    if (!state.roomCode) return null;
+
+    const url =
+        ROOM_API +
+        "?code=eq." +
+        encodeURIComponent(state.roomCode) +
+        "&select=code,data";
+
+    const rooms = await supabaseRequest(url);
+
+    return rooms.at(0) || null;
+}
+
+async function syncRoom() {
+
+    if (
+        !state.roomCode ||
+        roomSyncBusy
+    ) return;
+
+    roomSyncBusy = true;
+
+    try {
+
+        const room = await fetchRoom();
+
+        if (!room) {
+            showToast("방이 삭제되었습니다.");
+            stopRoomSync();
+            showScreen("homeScreen");
+            return;
+        }
+
+        const data = room.data;
+
+        state.currentRoom = data;
+
+        state.players = Array.isArray(data.players)
+            ? data.players
+            : [];
+
+        state.lastSync = Date.now();
+
+        if (data.status === "waiting") {
+
+            if (
+                document.getElementById("waitingScreen")
+                    .classList.contains("active")
+            ) {
+                renderPlayerList();
+            }
+
+        }
+
+        if (
+            data.status === "playing" &&
+            !state.gameStarted
+        ) {
+
+            await receiveGameStart(data);
+
+        }
+
+        if (
+            data.status === "ended" &&
+            !state.gameEnded
+        ) {
+
+            finishGame(
+                data.winner,
+                data.resultMessage || ""
+            );
+
+        }
+
+        if (
+            data.status === "playing" &&
+            state.gameStarted
+        ) {
+
+            applyRemotePlayers(data.players);
+
+            updateMissionUI(data);
+
+        }
+
+    } catch (error) {
+
+        console.error("ROOM SYNC:", error);
+
+    } finally {
+
+        roomSyncBusy = false;
+
     }
 
-    GAME_STATE.currentRoom =
-      result.room || room;
+}
 
-    renderWaitingRoom(GAME_STATE.currentRoom);
+function startRoomSync() {
 
-  } catch (error) {
+    stopRoomSync();
 
-    showToast(error.message);
+    roomSyncTimer = setInterval(
+        syncRoom,
+        1500
+    );
 
-  }
+    syncRoom();
 
 }
 
-/* =====================================
-   OVERRIDE WAITING ROOM RENDER
-===================================== */
+function stopRoomSync() {
 
-const originalRenderWaitingRoom = renderWaitingRoom;
-
-renderWaitingRoom = function(roomData) {
-
-  originalRenderWaitingRoom(roomData);
-
-  const list = $("playerList");
-
-  const selected =
-    roomData.selectedImpostorIds || [];
-
-  roomData.players.forEach(player => {
-
-    if (!GAME_STATE.isTeacher) return;
-
-    if (player.isTeacher) return;
-
-    const card = Array.from(list.children).find(
-      element =>
-        element.textContent.includes(player.nickname)
-    );
-
-    if (!card) return;
-
-    const button = document.createElement("button");
-
-    button.className = "btn " +
-      (selected.includes(player.id)
-        ? "btn-danger"
-        : "btn-secondary");
-
-    button.style.fontSize = "11px";
-    button.style.padding = "9px";
-
-    button.textContent =
-      selected.includes(player.id)
-        ? "😈 지정 해제"
-        : "도둑 지정";
-
-    button.onclick = () => {
-      toggleImpostor(player.id);
-    };
-
-    card.append(button);
-
-  });
-
-};
-
-</script>
-
-<script>
-
-/* =====================================
-   EDGE FUNCTION REQUEST
-===================================== */
-
-async function callGameFunction(name, payload) {
-
-  const token = GAME_STATE.teacherToken;
-
-  const headers = {
-    "Content-Type": "application/json",
-    "apikey": SUPABASE_KEY
-  };
-
-  if (token) {
-    headers["X-Teacher-Token"] = token;
-  }
-
-  const response = await fetch(
-    SUPABASE_URL + "/functions/v1/" + name,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload)
+    if (roomSyncTimer) {
+        clearInterval(roomSyncTimer);
+        roomSyncTimer = null;
     }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      result.message || "서버 요청에 실패했습니다."
-    );
-  }
-
-  return result;
 
 }
 
-/* =====================================
-   START GAME
-===================================== */
+async function updateRoomData(mutator) {
+
+    if (!state.isHost) {
+        throw new Error("방장만 실행할 수 있습니다.");
+    }
+
+    const room = await fetchRoom();
+
+    if (!room) {
+        throw new Error("방을 찾을 수 없습니다.");
+    }
+
+    const updated = structuredClone(room.data);
+
+    mutator(updated);
+
+    await supabaseRequest(
+        ROOM_API + "?code=eq." +
+        encodeURIComponent(state.roomCode),
+        {
+            method: "PATCH",
+            body: JSON.stringify({
+                data: updated
+            }),
+            headers: {
+                "Prefer": "return=minimal"
+            }
+        }
+    );
+
+    state.currentRoom = updated;
+
+    return updated;
+
+}
+
+function applyRemotePlayers(players) {
+
+    if (!Array.isArray(players)) return;
+
+    state.players = players;
+
+    const me = players.find(
+        player => player.id === state.playerId
+    );
+
+    if (!me) return;
+
+    if (me.alive === false) {
+        state.alive = false;
+    }
+
+    if (me.position) {
+
+        if (me.id !== state.playerId) {
+            return;
+        }
+
+    }
+
+}
+
+function updateMissionUI(data) {
+
+    const total =
+        data.missions?.length || 0;
+
+    const completed =
+        data.completedMissions?.length || 0;
+
+    document.getElementById("missionCounter")
+        .textContent =
+            completed + " / " + total;
+
+    document.getElementById("remainingMissions")
+        .textContent =
+            Math.max(0, total - completed);
+
+    const percentage = total
+        ? completed / total * 100
+        : 0;
+
+    document.getElementById("missionProgress")
+        .style.width = percentage + "%";
+
+}/* =========================================
+   12. GAME START & ROLE ASSIGNMENT
+========================================= */
+
+function shuffleArray(array) {
+
+    const result = [...array];
+
+    for (
+        let i = result.length - 1;
+        i > 0;
+        i--
+    ) {
+
+        const j = Math.floor(
+            Math.random() * (i + 1)
+        );
+
+        const temp = result.at(i);
+
+        result[i] = result.at(j);
+
+        result[j] = temp;
+
+    }
+
+    return result;
+
+}
 
 async function startGame() {
 
-  if (!GAME_STATE.isTeacher) {
-    showToast("교사만 게임을 시작할 수 있습니다.");
-    return;
-  }
+    if (!state.isHost) return;
 
-  const room = GAME_STATE.currentRoom;
+    if (state.players.length < 4) {
 
-  if (!room || room.players.length < CONFIG.MIN_PLAYERS) {
-    showToast("최소 4명이 필요합니다.");
-    return;
-  }
+        showToast("최소 4명이 필요합니다.");
 
-  if (room.players.length > CONFIG.MAX_PLAYERS) {
-    showToast("최대 인원은 10명입니다.");
-    return;
-  }
+        return;
 
-  const selected =
-    room.selectedImpostorIds || [];
-
-  const maximum =
-    room.players.length >= CONFIG.IMPOSTOR_THRESHOLD
-      ? 2 : 1;
-
-  if (selected.length > maximum) {
-    showToast("도둑 지정 인원을 확인하세요.");
-    return;
-  }
-
-  try {
-
-    showToast("역할을 배정하고 있습니다...");
-
-    const result = await callGameFunction(
-      "start-game",
-      {
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "게임 시작 실패");
     }
 
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
+    if (state.players.length > 10) {
+
+        showToast("최대 인원은 10명입니다.");
+
+        return;
+
     }
 
-    await enterGame(GAME_STATE.currentRoom);
+    const thiefCount =
+        state.players.length >= 7 ? 2 : 1;
 
-  } catch (error) {
+    let thieves =
+        state.selectedThieves.filter(id =>
+            state.players.some(player =>
+                player.id === id &&
+                !player.isHost
+            )
+        );
 
-    showToast(error.message);
+    if (thieves.length === 0) {
 
-  }
+        const candidates =
+            state.players.filter(player =>
+                !player.isHost
+            );
+
+        thieves = shuffleArray(
+            candidates.map(player => player.id)
+        ).slice(0, thiefCount);
+
+    }
+
+    if (thieves.length !== thiefCount) {
+
+        showToast(
+            "지정된 도둑 수를 확인해 주세요."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        const missions = createMissionSet();
+
+        const updated = await updateRoomData(data => {
+
+            data.status = "playing";
+
+            data.startedAt = Date.now();
+
+            data.missions = missions;
+
+            data.completedMissions = [];
+
+            data.meeting = false;
+
+            data.bodies = [];
+
+            data.votes = {};
+
+            data.messages = [];
+
+            data.selectedThieves = thieves;
+
+            data.players = data.players.map(player => ({
+                ...player,
+                alive: true,
+                position: {
+                    x: 475,
+                    y: 325
+                }
+            }));
+
+        });
+
+        state.gameStarted = true;
+
+        state.missions = updated.missions;
+
+        state.completedMissions = [];
+
+        state.role =
+            thieves.includes(state.playerId)
+                ? "thief"
+                : "student";
+
+        startGameScreen();
+
+        showPrivateRole();
+
+    } catch (error) {
+
+        console.error(error);
+
+        showToast(
+            "게임 시작 실패: " + error.message
+        );
+
+    }
 
 }
 
-/* =====================================
-   PRIVATE ROLE REQUEST
-===================================== */
+async function receiveGameStart(data) {
 
-async function getMyPrivateRole() {
+    state.gameStarted = true;
 
-  const result = await callGameFunction(
-    "my-role",
+    state.missions = data.missions || [];
+
+    state.completedMissions =
+        data.completedMissions || [];
+
+    /*
+      중요:
+      이 임시 구현에서는 역할 목록이 공용 JSON에
+      들어가므로 보안이 완성된 구조가 아니다.
+
+      실제 배포에서는 Edge Function이 참가자별
+      비공개 역할을 반환하도록 바꿔야 한다.
+    */
+
+    const thieves =
+        data.selectedThieves || [];
+
+    state.role =
+        thieves.includes(state.playerId)
+            ? "thief"
+            : "student";
+
+    startGameScreen();
+
+    showPrivateRole();
+
+}
+
+function startGameScreen() {
+
+    state.position = {
+        x: 475,
+        y: 325
+    };
+
+    state.alive = true;
+
+    state.gameEnded = false;
+
+    showScreen("gameScreen");
+
+    document.getElementById("myNickname")
+        .textContent = state.nickname;
+
+    startRoomSync();
+
+    startGameLoop();
+
+    drawMap();
+
+    drawMiniMap();
+
+}
+
+function showPrivateRole() {
+
+    const thief =
+        state.role === "thief";
+
+    document.getElementById("roleIcon")
+        .textContent = thief ? "🕵️" : "🎓";
+
+    const display =
+        document.getElementById("roleDisplay");
+
+    display.textContent =
+        thief ? "시험지 도둑" : "모범생";
+
+    display.className =
+        thief ? "role-bad" : "role-good";
+
+    document.getElementById("roleDescription")
+        .textContent = thief
+            ? "정체를 숨기고 학교를 혼란에 빠뜨리세요."
+            : "수학 미션을 완료하고 시험지 도둑을 찾아내세요.";
+
+    showModal("roleModal");
+
+}
+
+function closeRoleModal() {
+
+    closeModal("roleModal");
+
+    showToast("게임이 시작되었습니다!");
+
+}/* =========================================
+   13. SCHOOL MAP
+========================================= */
+
+const MAP_WIDTH = 950;
+const MAP_HEIGHT = 650;
+
+const rooms = [
+
     {
-      roomCode: GAME_STATE.roomCode,
-      playerId: GAME_STATE.playerId
+        id: "classroom",
+        name: "1-1 교실",
+        x: 35,
+        y: 35,
+        w: 220,
+        h: 160,
+        color: "#345a85",
+        emoji: "🏫"
+    },
+
+    {
+        id: "math",
+        name: "수학 탐구실",
+        x: 365,
+        y: 35,
+        w: 220,
+        h: 160,
+        color: "#405b9d",
+        emoji: "📐"
+    },
+
+    {
+        id: "science",
+        name: "과학 실험실",
+        x: 695,
+        y: 35,
+        w: 220,
+        h: 160,
+        color: "#356f68",
+        emoji: "🧪"
+    },
+
+    {
+        id: "broadcast",
+        name: "방송실",
+        x: 35,
+        y: 455,
+        w: 220,
+        h: 160,
+        color: "#68518d",
+        emoji: "🎙️"
+    },
+
+    {
+        id: "cafeteria",
+        name: "급식실",
+        x: 365,
+        y: 455,
+        w: 220,
+        h: 160,
+        color: "#85653b",
+        emoji: "🍱"
+    },
+
+    {
+        id: "library",
+        name: "도서관",
+        x: 695,
+        y: 455,
+        w: 220,
+        h: 160,
+        color: "#476b50",
+        emoji: "📚"
+    },
+
+    {
+        id: "server",
+        name: "서버실",
+        x: 35,
+        y: 245,
+        w: 220,
+        h: 160,
+        color: "#384c68",
+        emoji: "🖥️"
+    },
+
+    {
+        id: "health",
+        name: "보건실",
+        x: 695,
+        y: 245,
+        w: 220,
+        h: 160,
+        color: "#89505b",
+        emoji: "🏥"
     }
-  );
-
-  if (!result.success) {
-    throw new Error("개인 역할을 불러오지 못했습니다.");
-  }
-
-  return result.role;
-
-}
-
-/* =====================================
-   ROLE REVEAL
-===================================== */
-
-function showPrivateRole(role) {
-
-  GAME_STATE.isImpostor =
-    role === "impostor";
-
-  $("roleIcon").textContent =
-    GAME_STATE.isImpostor ? "😈" : "🎓";
-
-  $("roleTitle").textContent =
-    GAME_STATE.isImpostor
-      ? "시험지 도둑"
-      : "모범생";
-
-  $("roleDescription").textContent =
-    GAME_STATE.isImpostor
-      ? "정체를 숨기고 학교를 혼란에 빠뜨리세요."
-      : "수학 미션을 완수하고 시험지 도둑을 찾아내세요.";
-
-  openModal("roleModal");
-
-}
-
-/* =====================================
-   ENTER GAME
-===================================== */
-
-async function enterGame(roomData) {
-
-  stopRoomPolling();
-
-  try {
-
-    const role = await getMyPrivateRole();
-
-    if (!["student", "impostor"].includes(role)) {
-      throw new Error("역할 정보가 올바르지 않습니다.");
-    }
-
-    GAME_STATE.isImpostor =
-      role === "impostor";
-
-    GAME_STATE.gameStarted = true;
-
-    GAME_STATE.alive = true;
-
-    switchScreen("gameScreen");
-
-    showPrivateRole(role);
-
-    initializeGame();
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-</script>
-
-<section id="gameScreen" class="screen">
-
-  <div class="container" style="width:min(100%,1250px)">
-
-    <div style="
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      margin-bottom:16px;
-      flex-wrap:wrap;
-    ">
-
-      <div>
-        <div class="eyebrow">PROPORTION SCHOOL</div>
-        <h2 style="margin:5px 0">
-          🏫 학교 내부
-        </h2>
-        <div id="currentAreaText" class="muted">
-          중앙 복도
-        </div>
-      </div>
-
-      <div class="glass" style="padding:12px 18px">
-        <div class="muted" style="font-size:11px">
-          ROOM
-        </div>
-        <strong id="gameRoomCode">0000</strong>
-      </div>
-
-    </div>
-
-    <div class="glass" style="padding:12px">
-
-      <canvas
-        id="gameCanvas"
-        width="1200"
-        height="800"
-        style="
-          width:100%;
-          height:auto;
-          display:block;
-          border-radius:17px;
-          background:#101c30;
-          touch-action:none;
-        "
-      ></canvas>
-
-    </div>
-
-    <div style="
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:12px;
-      margin-top:15px;
-    ">
-
-      <div class="glass panel">
-        <div class="eyebrow">YOUR LOCATION</div>
-        <h3 id="locationName">중앙 복도</h3>
-        <p class="muted" id="taskLocationText">
-          가까운 미션을 찾아보세요.
-        </p>
-      </div>
-
-      <div class="glass panel">
-        <div class="eyebrow">MISSION PROGRESS</div>
-        <h3 id="taskProgress">0 / 7</h3>
-
-        <div style="
-          height:8px;
-          background:#ffffff15;
-          border-radius:20px;
-          overflow:hidden;
-        ">
-          <div id="taskProgressBar"
-               style="
-                 width:0%;
-                 height:100%;
-                 background:linear-gradient(90deg,#64a7ff,#73e6c5);
-                 transition:.3s;
-               ">
-          </div>
-        </div>
-
-      </div>
-
-    </div>
-
-    <div class="glass panel" style="margin-top:14px">
-
-      <div class="eyebrow">CONTROLS</div>
-
-      <div style="
-        display:flex;
-        flex-wrap:wrap;
-        gap:9px;
-        margin-top:12px;
-      ">
-
-        <button class="btn btn-primary"
-                onclick="interact()">
-          E · 상호작용
-        </button>
-
-        <button class="btn btn-secondary"
-                onclick="reportBody()">
-          R · 신고
-        </button>
-
-        <button id="sabotageButton"
-                class="btn btn-danger hidden"
-                onclick="sabotageBlackout()">
-          정전 방해
-        </button>
-
-        <button id="ventButton"
-                class="btn btn-secondary hidden"
-                onclick="useVent()">
-          V · 벤트
-        </button>
-
-        <button id="attackButton"
-                class="btn btn-danger hidden"
-                onclick="attackPlayer()">
-          Q · 기습
-        </button>
-
-        <button class="btn btn-warning"
-                onclick="callEmergencyMeeting()">
-          긴급소집
-        </button>
-
-        <button class="btn btn-secondary"
-                onclick="openMiniMap()">
-          미니맵
-        </button>
-
-      </div>
-
-    </div>
-
-  </div>
-
-</section>
-
-
-<style>
-
-#gameScreen {
-  align-items: flex-start !important;
-}
-
-@media(max-width:600px) {
-
-  #gameScreen .glass.panel {
-    padding: 16px;
-  }
-
-}
-
-</style>
-
-
-<script>
-
-/* =====================================
-   SCHOOL AREAS
-===================================== */
-
-const AREAS = [
-
-  {
-    id: "classroom",
-    name: "1-1 교실",
-    x: 80,
-    y: 80,
-    w: 260,
-    h: 180,
-    emoji: "🏫"
-  },
-
-  {
-    id: "math",
-    name: "수학 탐구실",
-    x: 470,
-    y: 80,
-    w: 260,
-    h: 180,
-    emoji: "📐"
-  },
-
-  {
-    id: "science",
-    name: "과학 실험실",
-    x: 860,
-    y: 80,
-    w: 260,
-    h: 180,
-    emoji: "🧪"
-  },
-
-  {
-    id: "broadcast",
-    name: "방송실",
-    x: 80,
-    y: 530,
-    w: 260,
-    h: 180,
-    emoji: "🎙️"
-  },
-
-  {
-    id: "cafeteria",
-    name: "급식실",
-    x: 470,
-    y: 530,
-    w: 260,
-    h: 180,
-    emoji: "🍱"
-  },
-
-  {
-    id: "library",
-    name: "도서관",
-    x: 860,
-    y: 530,
-    w: 260,
-    h: 180,
-    emoji: "📚"
-  },
-
-  {
-    id: "server",
-    name: "서버실",
-    x: 80,
-    y: 310,
-    w: 260,
-    h: 160,
-    emoji: "💻"
-  },
-
-  {
-    id: "health",
-    name: "보건실",
-    x: 860,
-    y: 310,
-    w: 260,
-    h: 160,
-    emoji: "🏥"
-  }
 
 ];
 
-const VENTS = [
-  {x:350,y:170},
-  {x:740,y:170},
-  {x:1080,y:280},
-  {x:350,y:390},
-  {x:740,y:620},
-  {x:1080,y:620},
-  {x:210,y:620},
-  {x:600,y:450}
+const corridor = {
+
+    id: "corridor",
+
+    name: "중앙 복도",
+
+    x: 275,
+
+    y: 225,
+
+    w: 400,
+
+    h: 200
+
+};
+
+const vents = [
+
+    { x: 290, y: 100, room: "classroom" },
+
+    { x: 620, y: 100, room: "math" },
+
+    { x: 880, y: 220, room: "science" },
+
+    { x: 290, y: 535, room: "broadcast" },
+
+    { x: 620, y: 535, room: "cafeteria" },
+
+    { x: 880, y: 535, room: "library" },
+
+    { x: 150, y: 420, room: "server" },
+
+    { x: 790, y: 420, room: "health" }
+
 ];
 
-const CENTER_HALL = {
-  x: 380,
-  y: 310,
-  w: 440,
-  h: 160,
-  name: "중앙 복도"
-};
-
-</script>
-
-<!-- MINIMAP MODAL -->
-
-<div id="miniMapModal" class="modal-backdrop">
-
-  <div class="modal" style="width:min(95%,650px)">
-
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2>🗺️ 학교 미니맵</h2>
-
-      <button class="btn btn-secondary"
-              onclick="closeModal('miniMapModal')">
-        닫기
-      </button>
-    </div>
-
-    <canvas id="miniMapCanvas"
-            width="600"
-            height="400"
-            style="width:100%;height:auto;border-radius:15px">
-    </canvas>
-
-    <p id="miniMapLocation"
-       class="muted center">
-      현재 위치 확인 중
-    </p>
-
-  </div>
-
-</div>
-
-
-<script>
-
-/* =====================================
-   GAME RENDERING
-===================================== */
-
-const canvas = $("gameCanvas");
-
-const ctx = canvas.getContext("2d");
-
-const LOCAL_PLAYER = {
-
-  x: 600,
-  y: 400,
-
-  radius: 17,
-
-  speed: CONFIG.PLAYER_SPEED
-
-};
-
-function drawRoom(room) {
-
-  ctx.fillStyle = "#101c30";
-
-  ctx.fillRect(0,0,1200,800);
-
-  // Background grid
-
-  ctx.strokeStyle = "#ffffff09";
-
-  ctx.lineWidth = 1;
-
-  for (let x = 0; x < 1200; x += 40) {
-
-    ctx.beginPath();
-    ctx.moveTo(x,0);
-    ctx.lineTo(x,800);
-    ctx.stroke();
-
-  }
-
-  for (let y = 0; y < 800; y += 40) {
-
-    ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(1200,y);
-    ctx.stroke();
-
-  }
-
-  // School rooms
-
-  AREAS.forEach(area => {
-
-    ctx.fillStyle = "#233958";
-
-    ctx.strokeStyle = "#5b83b5";
-
-    ctx.lineWidth = 3;
+function roundedRect(
+    ctx,
+    x,
+    y,
+    width,
+    height,
+    radius
+) {
 
     ctx.beginPath();
 
     ctx.roundRect(
-      area.x,
-      area.y,
-      area.w,
-      area.h,
-      18
+        x,
+        y,
+        width,
+        height,
+        radius
+    );
+
+}
+
+function drawMap() {
+
+    const canvas =
+        document.getElementById("gameCanvas");
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(
+        0,
+        0,
+        MAP_WIDTH,
+        MAP_HEIGHT
+    );
+
+    // 배경
+
+    ctx.fillStyle = "#172338";
+
+    ctx.fillRect(
+        0,
+        0,
+        MAP_WIDTH,
+        MAP_HEIGHT
+    );
+
+    // 바닥 패턴
+
+    ctx.strokeStyle = "#ffffff08";
+
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < MAP_WIDTH; x += 40) {
+
+        ctx.beginPath();
+
+        ctx.moveTo(x, 0);
+
+        ctx.lineTo(x, MAP_HEIGHT);
+
+        ctx.stroke();
+
+    }
+
+    for (let y = 0; y < MAP_HEIGHT; y += 40) {
+
+        ctx.beginPath();
+
+        ctx.moveTo(0, y);
+
+        ctx.lineTo(MAP_WIDTH, y);
+
+        ctx.stroke();
+
+    }
+
+    // 중앙 복도
+
+    ctx.fillStyle = "#33445d";
+
+    roundedRect(
+        ctx,
+        corridor.x,
+        corridor.y,
+        corridor.w,
+        corridor.h,
+        22
     );
 
     ctx.fill();
-    ctx.stroke();
-
-    ctx.textAlign = "center";
-
-    ctx.font = "32px Arial";
 
     ctx.fillStyle = "#ffffff";
 
-    ctx.fillText(
-      area.emoji,
-      area.x + area.w / 2,
-      area.y + 65
-    );
+    ctx.font = "bold 21px Pretendard";
 
-    ctx.font = "bold 19px Arial";
+    ctx.textAlign = "center";
 
     ctx.fillText(
-      area.name,
-      area.x + area.w / 2,
-      area.y + 105
+        "중앙 복도",
+        475,
+        320
     );
 
-  });
+    ctx.font = "28px Arial";
 
-  // Center corridor
-
-  ctx.fillStyle = "#315174";
-
-  ctx.beginPath();
-
-  ctx.roundRect(
-    CENTER_HALL.x,
-    CENTER_HALL.y,
-    CENTER_HALL.w,
-    CENTER_HALL.h,
-    20
-  );
-
-  ctx.fill();
-
-  ctx.textAlign = "center";
-
-  ctx.font = "bold 24px Arial";
-
-  ctx.fillStyle = "white";
-
-  ctx.fillText(
-    "🚨 중앙 복도",
-    600,
-    400
-  );
-
-  // Vents
-
-  VENTS.forEach(vent => {
-
-    ctx.fillStyle = "#f06c7d";
-
-    ctx.beginPath();
-
-    ctx.arc(
-      vent.x,
-      vent.y,
-      13,
-      0,
-      Math.PI * 2
+    ctx.fillText(
+        "🚨",
+        475,
+        370
     );
 
-    ctx.fill();
+    // 구역
 
-    ctx.strokeStyle = "#ffc2ca";
+    rooms.forEach(room => {
 
-    ctx.stroke();
+        ctx.fillStyle = room.color;
 
-  });
+        roundedRect(
+            ctx,
+            room.x,
+            room.y,
+            room.w,
+            room.h,
+            19
+        );
 
-  // Other players
+        ctx.fill();
 
-  const players =
-    room?.players || [];
+        ctx.strokeStyle = "#ffffff30";
 
-  players.forEach(player => {
+        ctx.lineWidth = 2;
 
-    if (player.id === GAME_STATE.playerId) return;
+        ctx.stroke();
 
-    if (!player.alive) return;
+        ctx.fillStyle = "#ffffff";
 
-    ctx.fillStyle = "#7baaff";
+        ctx.textAlign = "center";
 
-    ctx.beginPath();
+        ctx.font = "29px Arial";
 
-    ctx.arc(
-      player.x,
-      player.y,
-      14,
-      0,
-      Math.PI * 2
-    );
+        ctx.fillText(
+            room.emoji,
+            room.x + room.w / 2,
+            room.y + 66
+        );
 
-    ctx.fill();
+        ctx.font = "bold 17px Pretendard";
 
-  });
+        ctx.fillText(
+            room.name,
+            room.x + room.w / 2,
+            room.y + 105
+        );
 
-  // Local player
+    });
 
-  ctx.fillStyle = GAME_STATE.isImpostor
-    ? "#ff667e"
-    : "#69b9ff";
+    // 벤트
 
-  ctx.beginPath();
+    vents.forEach(vent => {
 
-  ctx.arc(
-    LOCAL_PLAYER.x,
-    LOCAL_PLAYER.y,
-    LOCAL_PLAYER.radius,
-    0,
-    Math.PI * 2
-  );
+        ctx.fillStyle = "#0c111b";
 
-  ctx.fill();
+        ctx.beginPath();
 
-  ctx.strokeStyle = "#ffffff";
+        ctx.arc(
+            vent.x,
+            vent.y,
+            13,
+            0,
+            Math.PI * 2
+        );
 
-  ctx.lineWidth = 3;
+        ctx.fill();
 
-  ctx.stroke();
+        ctx.strokeStyle = "#8293ad";
 
-  ctx.fillStyle = "white";
+        ctx.stroke();
 
-  ctx.font = "bold 13px Arial";
+        ctx.fillStyle = "#b5c6df";
 
-  ctx.fillText(
-    GAME_STATE.nickname,
-    LOCAL_PLAYER.x,
-    LOCAL_PLAYER.y - 27
-  );
+        ctx.font = "13px Arial";
 
-  // Blackout overlay
+        ctx.fillText(
+            "V",
+            vent.x,
+            vent.y + 4
+        );
 
-  if (GAME_STATE.currentRoom?.sabotage?.blackout) {
+    });
 
-    const gradient = ctx.createRadialGradient(
-      LOCAL_PLAYER.x,
-      LOCAL_PLAYER.y,
-      40,
-      LOCAL_PLAYER.x,
-      LOCAL_PLAYER.y,
-      210
-    );
+    drawOtherPlayers(ctx);
 
-    gradient.addColorStop(0,"transparent");
-
-    gradient.addColorStop(1,"rgba(0,0,0,.96)");
-
-    ctx.fillStyle = gradient;
-
-    ctx.fillRect(0,0,1200,800);
-
-  }
+    drawPlayer(ctx);
 
 }
 
-/* =====================================
-   LOCATION DETECTION
-===================================== */
+function drawPlayer(ctx) {
 
-function getCurrentArea(x,y) {
+    const x = state.position.x;
 
-  const area = AREAS.find(item =>
+    const y = state.position.y;
 
-    x >= item.x &&
-    x <= item.x + item.w &&
-    y >= item.y &&
-    y <= item.y + item.h
+    ctx.save();
 
-  );
+    ctx.shadowColor = "#4389ff";
 
-  if (area) return area.name;
+    ctx.shadowBlur = 15;
 
-  if (
-    x >= CENTER_HALL.x &&
-    x <= CENTER_HALL.x + CENTER_HALL.w &&
-    y >= CENTER_HALL.y &&
-    y <= CENTER_HALL.y + CENTER_HALL.h
-  ) {
+    ctx.fillStyle = "#4389ff";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        x,
+        y,
+        13,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        x + 4,
+        y - 3,
+        4,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.restore();
+
+}
+
+function drawOtherPlayers(ctx) {
+
+    const others =
+        state.players.filter(player =>
+            player.id !== state.playerId &&
+            player.alive !== false
+        );
+
+    others.forEach(player => {
+
+        const position =
+            player.position || {
+                x: 475,
+                y: 325
+            };
+
+        ctx.fillStyle = "#e6ad4d";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            position.x,
+            position.y,
+            11,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+
+        ctx.font = "11px Pretendard";
+
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            player.nickname,
+            position.x,
+            position.y - 17
+        );
+
+    });
+
+}/* =========================================
+   14. PLAYER MOVEMENT & MINIMAP
+========================================= */
+
+const MOVE_SPEED = 3.2;
+
+let gameAnimationFrame = null;
+
+function getRoomAt(x, y) {
+
+    const room = rooms.find(item =>
+
+        x >= item.x &&
+        x <= item.x + item.w &&
+        y >= item.y &&
+        y <= item.y + item.h
+
+    );
+
+    if (room) return room.name;
+
+    if (
+        x >= corridor.x &&
+        x <= corridor.x + corridor.w &&
+        y >= corridor.y &&
+        y <= corridor.y + corridor.h
+    ) {
+        return corridor.name;
+    }
+
     return "중앙 복도";
-  }
-
-  return "학교 복도";
 
 }
 
-/* =====================================
-   MINI MAP
-===================================== */
+function updateLocation() {
 
-function openMiniMap() {
-
-  openModal("miniMapModal");
-
-  drawMiniMap();
-
-}
-
-function drawMiniMap() {
-
-  const map = $("miniMapCanvas");
-
-  const mctx = map.getContext("2d");
-
-  mctx.fillStyle = "#101c30";
-
-  mctx.fillRect(0,0,600,400);
-
-  AREAS.forEach(area => {
-
-    mctx.fillStyle = "#314d72";
-
-    mctx.fillRect(
-      area.x / 2,
-      area.y / 2,
-      area.w / 2,
-      area.h / 2
+    state.currentLocation = getRoomAt(
+        state.position.x,
+        state.position.y
     );
 
-    mctx.fillStyle = "white";
+    document.getElementById("myLocation")
+        .textContent = state.currentLocation;
 
-    mctx.font = "11px Arial";
-
-    mctx.textAlign = "center";
-
-    mctx.fillText(
-      area.name,
-      (area.x + area.w / 2) / 2,
-      (area.y + area.h / 2) / 2
-    );
-
-  });
-
-  mctx.fillStyle = "#69e4c5";
-
-  mctx.beginPath();
-
-  mctx.arc(
-    LOCAL_PLAYER.x / 2,
-    LOCAL_PLAYER.y / 2,
-    7,
-    0,
-    Math.PI * 2
-  );
-
-  mctx.fill();
-
-  $("miniMapLocation").textContent =
-    "현재 위치: " +
-    getCurrentArea(LOCAL_PLAYER.x,LOCAL_PLAYER.y);
+    document.getElementById("miniLocation")
+        .textContent = state.currentLocation;
 
 }
 
-</script>
+function movePlayer() {
 
-<!-- MATH MISSION MODAL -->
+    if (
+        !state.gameStarted ||
+        state.gameEnded ||
+        !state.alive ||
+        state.meeting ||
+        state.role === null
+    ) return;
 
-<div id="missionModal" class="modal-backdrop">
+    let dx = 0;
+    let dy = 0;
 
-  <div class="modal" style="width:min(100%,550px)">
+    if (
+        state.keys["w"] ||
+        state.keys["arrowup"]
+    ) dy -= 1;
 
-    <div class="eyebrow">MATH CHALLENGE</div>
+    if (
+        state.keys["s"] ||
+        state.keys["arrowdown"]
+    ) dy += 1;
 
-    <div id="missionUnit"
-         style="color:var(--cyan);margin-top:12px">
-      비례식
-    </div>
+    if (
+        state.keys["a"] ||
+        state.keys["arrowleft"]
+    ) dx -= 1;
 
-    <h2 id="missionQuestion"
-        style="line-height:1.65">
-      문제
-    </h2>
+    if (
+        state.keys["d"] ||
+        state.keys["arrowright"]
+    ) dx += 1;
 
-    <div id="missionChoices"
-         style="
-           display:grid;
-           grid-template-columns:repeat(2,minmax(0,1fr));
-           gap:12px;
-           margin-top:24px;
-         ">
-    </div>
+    if (dx !== 0 || dy !== 0) {
 
-    <p id="missionFeedback"
-       class="center muted">
-    </p>
+        const length = Math.hypot(dx, dy);
 
-    <button class="btn btn-secondary"
-            style="width:100%;margin-top:15px"
-            onclick="closeModal('missionModal')">
-      나가기
-    </button>
+        dx /= length;
+        dy /= length;
 
-  </div>
+        const nextX =
+            state.position.x + dx * MOVE_SPEED;
 
-</div>
+        const nextY =
+            state.position.y + dy * MOVE_SPEED;
 
+        const boundedX = Math.max(
+            15,
+            Math.min(MAP_WIDTH - 15, nextX)
+        );
 
-<script>
+        const boundedY = Math.max(
+            15,
+            Math.min(MAP_HEIGHT - 15, nextY)
+        );
 
-/* =====================================
-   MATH QUESTION GENERATOR
-===================================== */
+        if (isWalkable(boundedX, boundedY)) {
 
-function randomInt(min,max) {
+            state.position.x = boundedX;
 
-  return Math.floor(
-    Math.random() * (max - min + 1)
-  ) + min;
+            state.position.y = boundedY;
 
-}
-
-function shuffle(array) {
-
-  const result = [...array];
-
-  for (
-    let i = result.length - 1;
-    i > 0;
-    i--
-  ) {
-
-    const j = randomInt(0,i);
-
-    [result[i],result[j]] =
-      [result[j],result[i]];
-
-  }
-
-  return result;
-
-}
-
-function makeQuestion(unit,question,answer,wrong) {
-
-  const choices = shuffle([
-    answer,
-    ...wrong
-  ]);
-
-  return {
-
-    id: crypto.randomUUID(),
-
-    unit,
-
-    question,
-
-    answer: String(answer),
-
-    choices: choices.map(String)
-
-  };
-
-}
-
-/* =====================================
-   UNIT 1: PROPORTIONS
-===================================== */
-
-function questionProportion() {
-
-  const a = randomInt(2,8);
-
-  const b = randomInt(2,8);
-
-  const k = randomInt(2,5);
-
-  const answer = b * k;
-
-  return makeQuestion(
-    "비례식의 성질",
-    `${a} : ${b} = ${a*k} : □ 일 때 □의 값은?`,
-    answer,
-    [answer+2,answer-2,answer+4]
-  );
-
-}
-
-/* =====================================
-   UNIT 2: PROPORTIONAL DISTRIBUTION
-===================================== */
-
-function questionDistribution() {
-
-  const a = randomInt(2,5);
-
-  const b = randomInt(2,5);
-
-  const total = (a+b)*randomInt(4,10);
-
-  const answer = total*a/(a+b);
-
-  return makeQuestion(
-    "비례배분",
-    `${total}개의 사탕을 ${a}:${b}로 나누면 앞쪽 몫은?`,
-    answer,
-    [answer+2,answer-2,answer+4]
-  );
-
-}
-
-/* =====================================
-   UNIT 3: FRACTION DIVISION
-===================================== */
-
-function questionFraction() {
-
-  const a = randomInt(1,9);
-
-  const b = randomInt(1,9);
-
-  const c = randomInt(1,9);
-
-  const d = randomInt(1,9);
-
-  const n = a*d;
-
-  const den = b*c;
-
-  const gcd = (x,y) => y ? gcd(y,x%y) : x;
-
-  const g = gcd(n,den);
-
-  const answer = `${n/g}/${den/g}`;
-
-  return makeQuestion(
-    "분수의 나눗셈",
-    `${a}/${b} ÷ ${c}/${d}의 값은?`,
-    answer,
-    [
-      `${a*c}/${b*d}`,
-      `${n}/${den+1}`,
-      `${a*d}/${b*c+1}`
-    ]
-  );
-
-}
-
-/* =====================================
-   UNIT 4: RATIO AND PERCENTAGE
-===================================== */
-
-function questionPercentage() {
-
-  const percent = randomInt(1,9)*10;
-
-  const total = randomInt(2,10)*100;
-
-  const answer = total*percent/100;
-
-  return makeQuestion(
-    "비와 비율 · 백분율",
-    `${total}의 ${percent}%는 얼마일까요?`,
-    answer,
-    [answer+10,answer-10,answer+20]
-  );
-
-}
-
-/* =====================================
-   UNIT 5: DECIMAL DIVISION
-===================================== */
-
-function questionDecimal() {
-
-  const divisor = randomInt(2,9);
-
-  const answer = randomInt(2,15);
-
-  const dividend = divisor*answer;
-
-  return makeQuestion(
-    "소수의 나눗셈",
-    `${(dividend/10).toFixed(1)} ÷ ${divisor}의 값은?`,
-    (answer/10).toFixed(1),
-    [
-      (answer/10+0.2).toFixed(1),
-      (answer/10-0.2).toFixed(1),
-      (answer/10+0.5).toFixed(1)
-    ]
-  );
-
-}
-
-/* =====================================
-   UNIT 6: CIRCLE AREA
-===================================== */
-
-function questionCircle() {
-
-  const r = randomInt(2,9);
-
-  const answer = r*r;
-
-  return makeQuestion(
-    "원의 넓이",
-    `반지름이 ${r}cm인 원의 넓이는? (π=3.14, 단위는 π를 사용한 계수로 답하기)`,
-    answer + "π",
-    [
-      (r*2) + "π",
-      (r*3) + "π",
-      (r*r*2) + "π"
-    ]
-  );
-
-}
-
-/* =====================================
-   UNIT 7: RECTANGULAR PRISM
-===================================== */
-
-function questionVolume() {
-
-  const l = randomInt(2,8);
-
-  const w = randomInt(2,8);
-
-  const h = randomInt(2,8);
-
-  const answer = l*w*h;
-
-  return makeQuestion(
-    "직육면체의 부피",
-    `가로 ${l}cm, 세로 ${w}cm, 높이 ${h}cm인 직육면체의 부피는?`,
-    answer + "cm³",
-    [
-      (answer+10)+"cm³",
-      (answer-10)+"cm³",
-      (l+w+h)+"cm³"
-    ]
-  );
-
-}
-
-/* =====================================
-   RANDOM QUESTION
-===================================== */
-
-const QUESTION_GENERATORS = [
-
-  questionProportion,
-  questionDistribution,
-  questionFraction,
-  questionPercentage,
-  questionDecimal,
-  questionCircle,
-  questionVolume
-
-];
-
-function generateMathQuestion() {
-
-  return QUESTION_GENERATORS
-    .at(randomInt(0,QUESTION_GENERATORS.length-1))();
-
-}
-
-</script>
-
-<script>
-
-/* =====================================
-   MISSION STATE
-===================================== */
-
-let currentQuestion = null;
-
-let missionLocked = false;
-
-let completedMissionIds = [];
-
-/* =====================================
-   OPEN MISSION
-===================================== */
-
-function openMission() {
-
-  if (GAME_STATE.isImpostor) {
-    showToast("시험지 도둑은 미션을 수행할 수 없습니다.");
-    return;
-  }
-
-  if (!GAME_STATE.alive) return;
-
-  if (missionLocked) return;
-
-  currentQuestion = generateMathQuestion();
-
-  GAME_STATE.currentTask = currentQuestion;
-
-  $("missionUnit").textContent =
-    currentQuestion.unit;
-
-  $("missionQuestion").textContent =
-    currentQuestion.question;
-
-  $("missionFeedback").textContent = "";
-
-  const choices = $("missionChoices");
-
-  choices.replaceChildren();
-
-  currentQuestion.choices.forEach((choice,index) => {
-
-    const button = document.createElement("button");
-
-    button.className = "btn btn-secondary";
-
-    button.style.minHeight = "65px";
-
-    button.textContent =
-      String.fromCharCode(65+index) + ". " + choice;
-
-    button.onclick = () => {
-      answerMission(choice);
-    };
-
-    choices.append(button);
-
-  });
-
-  missionLocked = true;
-
-  openModal("missionModal");
-
-}
-
-/* =====================================
-   ANSWER MISSION
-===================================== */
-
-async function answerMission(choice) {
-
-  if (!currentQuestion) return;
-
-  if (!missionLocked) return;
-
-  const correct =
-    String(choice) === currentQuestion.answer;
-
-  const feedback = $("missionFeedback");
-
-  if (correct) {
-
-    feedback.style.color = "var(--mint)";
-
-    feedback.textContent = "정답입니다! ✨";
-
-    try {
-
-      const result = await callGameFunction(
-        "game-action",
-        {
-          action: "complete-task",
-          roomCode: GAME_STATE.roomCode,
-          playerId: GAME_STATE.playerId,
-          questionId: currentQuestion.id,
-          unit: currentQuestion.unit
         }
-      );
-
-      if (!result.success) {
-        throw new Error(result.message || "미션 저장 실패");
-      }
-
-      if (result.room) {
-        GAME_STATE.currentRoom = result.room;
-      }
-
-      completedMissionIds.push(currentQuestion.id);
-
-      updateTaskProgress();
-
-      setTimeout(() => {
-
-        closeModal("missionModal");
-
-        currentQuestion = null;
-
-        missionLocked = false;
-
-        checkVictory();
-
-      },900);
-
-    } catch (error) {
-
-      feedback.style.color = "var(--red)";
-
-      feedback.textContent = error.message;
-
-      missionLocked = false;
 
     }
 
-  } else {
-
-    feedback.style.color = "var(--red)";
-
-    feedback.textContent = "아쉽습니다. 다시 도전하세요!";
-
-    missionLocked = false;
-
-  }
+    updateLocation();
 
 }
 
-/* =====================================
-   UPDATE PROGRESS
-===================================== */
+function isWalkable(x, y) {
 
-function updateTaskProgress() {
+    const inRoom = rooms.some(room =>
 
-  const room = GAME_STATE.currentRoom;
+        x >= room.x + 12 &&
+        x <= room.x + room.w - 12 &&
+        y >= room.y + 12 &&
+        y <= room.y + room.h - 12
 
-  const completed = room?.tasksCompleted || 0;
-
-  const total = room?.totalTasks || CONFIG.TASK_COUNT;
-
-  $("taskProgress").textContent =
-    completed + " / " + total;
-
-  $("taskProgressBar").style.width =
-    Math.min(100,completed/total*100) + "%";
-
-}
-
-/* =====================================
-   INTERACTION
-===================================== */
-
-function interact() {
-
-  if (!GAME_STATE.gameStarted) return;
-
-  if (!GAME_STATE.alive) return;
-
-  const area = getCurrentArea(
-    LOCAL_PLAYER.x,
-    LOCAL_PLAYER.y
-  );
-
-  GAME_STATE.currentArea = area;
-
-  $("currentAreaText").textContent = area;
-
-  $("locationName").textContent = area;
-
-  if (area === "중앙 복도") {
-
-    if (!GAME_STATE.isImpostor) {
-      callEmergencyMeeting();
-    } else {
-      showToast("중앙 복도입니다.");
-    }
-
-    return;
-
-  }
-
-  if (GAME_STATE.isImpostor) {
-
-    showToast("이곳에는 수행할 미션이 없습니다.");
-
-    return;
-
-  }
-
-  openMission();
-
-}
-
-</script>
-
-<script>
-
-/* =====================================
-   KEYBOARD MOVEMENT
-===================================== */
-
-const pressedKeys = new Set();
-
-document.addEventListener("keydown", event => {
-
-  const key = event.key.toLowerCase();
-
-  const map = {
-    w: "up",
-    arrowup: "up",
-    s: "down",
-    arrowdown: "down",
-    a: "left",
-    arrowleft: "left",
-    d: "right",
-    arrowright: "right"
-  };
-
-  if (map[key]) {
-
-    pressedKeys.add(map[key]);
-
-    event.preventDefault();
-
-  }
-
-  if (event.repeat) return;
-
-  if (key === "e") interact();
-
-  if (key === "r") reportBody();
-
-  if (key === "q") attackPlayer();
-
-  if (key === "v") useVent();
-
-});
-
-document.addEventListener("keyup", event => {
-
-  const key = event.key.toLowerCase();
-
-  const map = {
-    w: "up",
-    arrowup: "up",
-    s: "down",
-    arrowdown: "down",
-    a: "left",
-    arrowleft: "left",
-    d: "right",
-    arrowright: "right"
-  };
-
-  if (map[key]) {
-    pressedKeys.delete(map[key]);
-  }
-
-});
-
-/* =====================================
-   MOVEMENT
-===================================== */
-
-let lastMoveSync = 0;
-
-function updateMovement() {
-
-  if (!GAME_STATE.gameStarted ||
-      !GAME_STATE.alive ||
-      GAME_STATE.currentMeeting) {
-    return;
-  }
-
-  let dx = 0;
-  let dy = 0;
-
-  if (pressedKeys.has("up")) dy--;
-  if (pressedKeys.has("down")) dy++;
-
-  if (pressedKeys.has("left")) dx--;
-  if (pressedKeys.has("right")) dx++;
-
-  if (dx !== 0 || dy !== 0) {
-
-    const length = Math.sqrt(dx*dx+dy*dy);
-
-    dx /= length;
-    dy /= length;
-
-    LOCAL_PLAYER.x += dx*LOCAL_PLAYER.speed;
-
-    LOCAL_PLAYER.y += dy*LOCAL_PLAYER.speed;
-
-    LOCAL_PLAYER.x = Math.max(
-      20,
-      Math.min(1180,LOCAL_PLAYER.x)
     );
 
-    LOCAL_PLAYER.y = Math.max(
-      20,
-      Math.min(780,LOCAL_PLAYER.y)
-    );
+    const inCorridor =
 
-  }
+        x >= corridor.x + 10 &&
+        x <= corridor.x + corridor.w - 10 &&
+        y >= corridor.y + 10 &&
+        y <= corridor.y + corridor.h - 10;
 
-  GAME_STATE.currentArea =
-    getCurrentArea(LOCAL_PLAYER.x,LOCAL_PLAYER.y);
-
-  $("currentAreaText").textContent =
-    GAME_STATE.currentArea;
-
-  $("locationName").textContent =
-    GAME_STATE.currentArea;
-
-  const now = Date.now();
-
-  if (now-lastMoveSync > 1000) {
-
-    lastMoveSync = now;
-
-    syncPlayerPosition();
-
-  }
+    return inRoom || inCorridor;
 
 }
-
-/* =====================================
-   SERVER POSITION SYNC
-===================================== */
-
-async function syncPlayerPosition() {
-
-  if (!GAME_STATE.roomCode) return;
-
-  try {
-
-    await callGameFunction(
-      "game-action",
-      {
-        action: "move",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId,
-        x: Math.round(LOCAL_PLAYER.x),
-        y: Math.round(LOCAL_PLAYER.y)
-      }
-    );
-
-  } catch (error) {
-
-    console.warn("Position sync failed:",error);
-
-  }
-
-}
-
-/* =====================================
-   GAME LOOP
-===================================== */
-
-let animationFrame = null;
 
 function gameLoop() {
 
-  if (!GAME_STATE.gameStarted) return;
+    if (
+        !state.gameStarted ||
+        state.gameEnded
+    ) {
+        gameAnimationFrame = null;
+        return;
+    }
 
-  updateMovement();
+    movePlayer();
 
-  drawRoom(GAME_STATE.currentRoom);
+    drawMap();
 
-  animationFrame =
-    requestAnimationFrame(gameLoop);
+    drawMiniMap();
+
+    gameAnimationFrame =
+        requestAnimationFrame(gameLoop);
 
 }
 
-</script>
+function startGameLoop() {
 
-<script>
-
-/* =====================================
-   NEAREST PLAYER
-===================================== */
-
-function getNearestPlayer() {
-
-  const room = GAME_STATE.currentRoom;
-
-  if (!room) return null;
-
-  const candidates = room.players.filter(player =>
-
-    player.id !== GAME_STATE.playerId &&
-    player.alive
-
-  );
-
-  let nearest = null;
-
-  let minDistance = Infinity;
-
-  candidates.forEach(player => {
-
-    const dx = player.x-LOCAL_PLAYER.x;
-
-    const dy = player.y-LOCAL_PLAYER.y;
-
-    const distance = Math.sqrt(dx*dx+dy*dy);
-
-    if (distance < minDistance) {
-
-      minDistance = distance;
-
-      nearest = player;
-
+    if (gameAnimationFrame !== null) {
+        cancelAnimationFrame(gameAnimationFrame);
     }
 
-  });
-
-  return nearest
-    ? {player:nearest,distance:minDistance}
-    : null;
+    gameAnimationFrame =
+        requestAnimationFrame(gameLoop);
 
 }
 
-/* =====================================
-   IMPOSTOR ATTACK
-===================================== */
+function stopGameLoop() {
 
-let lastAttack = 0;
+    if (gameAnimationFrame !== null) {
 
-async function attackPlayer() {
+        cancelAnimationFrame(gameAnimationFrame);
 
-  if (!GAME_STATE.isImpostor) {
-    showToast("시험지 도둑만 사용할 수 있습니다.");
-    return;
-  }
+        gameAnimationFrame = null;
 
-  if (!GAME_STATE.alive) return;
-
-  if (GAME_STATE.currentMeeting) return;
-
-  const now = Date.now();
-
-  if (now-lastAttack < 20000) {
-    showToast("기습 재사용 대기시간입니다.");
-    return;
-  }
-
-  const nearest = getNearestPlayer();
-
-  if (!nearest || nearest.distance > 55) {
-    showToast("기습할 대상이 가까이 없습니다.");
-    return;
-  }
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "attack",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId,
-        targetId: nearest.player.id
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "기습 실패");
     }
-
-    lastAttack = now;
-
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
-
-    showToast("기습을 시도했습니다.");
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
 
 }
 
-/* =====================================
-   BLACKOUT SABOTAGE
-===================================== */
+window.addEventListener("keydown", event => {
 
-let blackoutCooldown = 0;
-
-async function sabotageBlackout() {
-
-  if (!GAME_STATE.isImpostor) return;
-
-  if (!GAME_STATE.alive) return;
-
-  if (Date.now() < blackoutCooldown) {
-    showToast("정전 재사용 대기시간입니다.");
-    return;
-  }
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "blackout",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "정전 실패");
-    }
-
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
-
-    blackoutCooldown = Date.now()+30000;
-
-    showToast("⚡ 학교에 정전이 발생했습니다!");
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-/* =====================================
-   VENT MOVEMENT
-===================================== */
-
-async function useVent() {
-
-  if (!GAME_STATE.isImpostor) {
-    showToast("시험지 도둑만 벤트를 사용할 수 있습니다.");
-    return;
-  }
-
-  if (!GAME_STATE.alive) return;
-
-  const nearestVent = VENTS
-    .map((vent,index) => ({
-      vent,
-      index,
-      distance: Math.hypot(
-        vent.x-LOCAL_PLAYER.x,
-        vent.y-LOCAL_PLAYER.y
-      )
-    }))
-    .sort((a,b) => a.distance-b.distance)
-    .at(0);
-
-  if (!nearestVent || nearestVent.distance > 45) {
-
-    showToast("벤트 근처로 이동하세요.");
-
-    return;
-
-  }
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "vent",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId,
-        ventIndex: nearestVent.index
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "벤트 이동 실패");
-    }
+    const key = event.key.toLowerCase();
 
     if (
-      typeof result.x === "number" &&
-      typeof result.y === "number"
+        [
+            "arrowup",
+            "arrowdown",
+            "arrowleft",
+            "arrowright",
+            " "
+        ].includes(key)
     ) {
-
-      LOCAL_PLAYER.x = result.x;
-
-      LOCAL_PLAYER.y = result.y;
-
+        event.preventDefault();
     }
 
-    showToast("벤트 이동 완료!");
+    state.keys[key] = true;
 
-  } catch (error) {
+    if (
+        event.repeat ||
+        !state.gameStarted ||
+        state.meeting
+    ) return;
 
-    showToast(error.message);
+    if (key === "e") interact();
 
-  }
+    if (key === "r") reportBody();
 
-}
+    if (key === "q") attackPlayer();
 
-/* =====================================
-   BODY REPORT
-===================================== */
-
-async function reportBody() {
-
-  if (!GAME_STATE.alive) return;
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "report",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId
-      }
-    );
-
-    if (!result.success) {
-
-      showToast(
-        result.message || "신고할 시체가 없습니다."
-      );
-
-      return;
-
-    }
-
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
-
-    showMeeting();
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-/* =====================================
-   IMPOSTOR UI
-===================================== */
-
-function updateImpostorButtons() {
-
-  $("attackButton").classList.toggle(
-    "hidden",
-    !GAME_STATE.isImpostor
-  );
-
-  $("ventButton").classList.toggle(
-    "hidden",
-    !GAME_STATE.isImpostor
-  );
-
-  $("sabotageButton").classList.toggle(
-    "hidden",
-    !GAME_STATE.isImpostor
-  );
-
-}
-
-</script>
-
-<!-- MEETING MODAL -->
-
-<div id="meetingModal" class="modal-backdrop">
-
-  <div class="modal"
-       style="width:min(100%,650px);max-height:90vh;overflow:auto">
-
-    <div class="center">
-
-      <div style="font-size:50px">🚨</div>
-
-      <div class="eyebrow">EMERGENCY MEETING</div>
-
-      <h2>긴급 회의</h2>
-
-      <p id="meetingTimer"
-         style="font-size:32px;font-weight:900;color:var(--orange)">
-        45
-      </p>
-
-      <p class="muted">
-        의심스러운 사람을 찾아 투표하세요.
-      </p>
-
-    </div>
-
-    <div class="divider"></div>
-
-    <h3>🗳️ 투표</h3>
-
-    <div id="votePlayers"
-         style="display:grid;gap:9px">
-    </div>
-
-    <div class="divider"></div>
-
-    <h3>💬 실시간 채팅</h3>
-
-    <div id="meetingMessages"
-         style="
-           height:190px;
-           overflow-y:auto;
-           padding:12px;
-           background:#0c1425;
-           border-radius:14px;
-           margin-bottom:12px;
-         ">
-    </div>
-
-    <div style="display:flex;gap:8px">
-
-      <input
-        id="chatInput"
-        class="input"
-        maxlength="120"
-        placeholder="메시지 입력..."
-        style="margin:0"
-      >
-
-      <button class="btn btn-primary"
-              onclick="sendMeetingMessage()">
-        전송
-      </button>
-
-    </div>
-
-    <button class="btn btn-secondary"
-            style="width:100%;margin-top:15px"
-            onclick="closeModal('meetingModal')">
-      회의 화면 닫기
-    </button>
-
-  </div>
-
-</div>
-
-
-<script>
-
-/* =====================================
-   EMERGENCY MEETING
-===================================== */
-
-let meetingInterval = null;
-
-let meetingEndTime = 0;
-
-async function callEmergencyMeeting() {
-
-  if (!GAME_STATE.gameStarted) return;
-
-  if (!GAME_STATE.alive) return;
-
-  if (GAME_STATE.currentMeeting) return;
-
-  const area = getCurrentArea(
-    LOCAL_PLAYER.x,
-    LOCAL_PLAYER.y
-  );
-
-  if (area !== "중앙 복도") {
-
-    showToast("중앙 복도에서 긴급소집을 사용하세요.");
-
-    return;
-
-  }
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "emergency-meeting",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "회의 시작 실패");
-    }
-
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
-
-    showMeeting();
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-/* =====================================
-   OPEN MEETING
-===================================== */
-
-function showMeeting() {
-
-  GAME_STATE.currentMeeting = true;
-
-  pressedKeys.clear();
-
-  openModal("meetingModal");
-
-  const room = GAME_STATE.currentRoom;
-
-  const meeting =
-    room?.meeting || {};
-
-  const startedAt =
-    meeting.startedAt || Date.now();
-
-  meetingEndTime =
-    startedAt + CONFIG.MEETING_TIME*1000;
-
-  renderVotes();
-
-  renderMeetingMessages();
-
-  startMeetingTimer();
-
-}
-
-/* =====================================
-   MEETING TIMER
-===================================== */
-
-function startMeetingTimer() {
-
-  clearInterval(meetingInterval);
-
-  meetingInterval = setInterval(() => {
-
-    const remaining = Math.max(
-      0,
-      Math.ceil((meetingEndTime-Date.now())/1000)
-    );
-
-    $("meetingTimer").textContent =
-      String(remaining);
-
-    if (remaining <= 0) {
-
-      clearInterval(meetingInterval);
-
-      finishMeeting();
-
-    }
-
-  },500);
-
-}
-
-/* =====================================
-   RENDER VOTE BUTTONS
-===================================== */
-
-function renderVotes() {
-
-  const list = $("votePlayers");
-
-  list.replaceChildren();
-
-  const room = GAME_STATE.currentRoom;
-
-  if (!room) return;
-
-  const voted =
-    room.meeting?.votes || {};
-
-  room.players.forEach(player => {
-
-    if (!player.alive) return;
-
-    if (player.id === GAME_STATE.playerId) return;
-
-    const button = document.createElement("button");
-
-    button.className = "btn btn-secondary";
-
-    button.textContent =
-      (voted[GAME_STATE.playerId]
-        ? "✓ 투표 완료 · "
-        : "🗳️ 투표 · ") +
-      player.nickname;
-
-    button.disabled =
-      Boolean(voted[GAME_STATE.playerId]);
-
-    button.onclick = () => {
-      votePlayer(player.id);
-    };
-
-    list.append(button);
-
-  });
-
-}
-
-/* =====================================
-   CAST VOTE
-===================================== */
-
-async function votePlayer(targetId) {
-
-  if (!GAME_STATE.currentMeeting) return;
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "vote",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId,
-        targetId
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "투표 실패");
-    }
-
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
-
-    renderVotes();
-
-    showToast("투표가 제출되었습니다.");
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-/* =====================================
-   MEETING CHAT
-===================================== */
-
-async function sendMeetingMessage() {
-
-  const input = $("chatInput");
-
-  const message = input.value.trim();
-
-  if (!message) return;
-
-  if (message.length > 120) {
-    showToast("메시지는 120자까지 가능합니다.");
-    return;
-  }
-
-  try {
-
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "chat",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId,
-        message
-      }
-    );
-
-    if (!result.success) {
-      throw new Error(result.message || "전송 실패");
-    }
-
-    input.value = "";
-
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
-
-    renderMeetingMessages();
-
-  } catch (error) {
-
-    showToast(error.message);
-
-  }
-
-}
-
-/* =====================================
-   RENDER CHAT
-===================================== */
-
-function renderMeetingMessages() {
-
-  const container = $("meetingMessages");
-
-  const messages =
-    GAME_STATE.currentRoom?.meeting?.messages || [];
-
-  container.replaceChildren();
-
-  messages.slice(-60).forEach(message => {
-
-    const line = document.createElement("div");
-
-    line.style.padding = "6px 0";
-
-    const name = document.createElement("strong");
-
-    name.textContent =
-      message.nickname + " ";
-
-    const content = document.createElement("span");
-
-    content.textContent = message.text;
-
-    line.append(name,content);
-
-    container.append(line);
-
-  });
-
-  container.scrollTop = container.scrollHeight;
-
-}
-
-$("chatInput").addEventListener("keydown", event => {
-
-  if (event.key === "Enter") {
-    sendMeetingMessage();
-  }
+    if (key === "v") useVent();
 
 });
 
-/* =====================================
-   FINISH MEETING
-===================================== */
+window.addEventListener("keyup", event => {
 
-async function finishMeeting() {
+    state.keys[event.key.toLowerCase()] = false;
 
-  if (!GAME_STATE.currentMeeting) return;
+});
 
-  try {
+window.addEventListener("blur", () => {
 
-    const result = await callGameFunction(
-      "game-action",
-      {
-        action: "finish-meeting",
-        roomCode: GAME_STATE.roomCode,
-        playerId: GAME_STATE.playerId
-      }
+    state.keys = {};
+
+});
+
+
+/* 미니맵 */
+
+function drawMiniMap() {
+
+    const canvas =
+        document.getElementById("miniCanvas");
+
+    const ctx = canvas.getContext("2d");
+
+    const scaleX =
+        canvas.width / MAP_WIDTH;
+
+    const scaleY =
+        canvas.height / MAP_HEIGHT;
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
     );
 
-    if (!result.success) {
-      throw new Error(result.message || "회의 종료 실패");
-    }
+    ctx.fillStyle = "#101b2d";
 
-    if (result.room) {
-      GAME_STATE.currentRoom = result.room;
-    }
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
 
-    GAME_STATE.currentMeeting = false;
+    rooms.forEach(room => {
 
-    clearInterval(meetingInterval);
+        ctx.fillStyle = room.color;
 
-    closeModal("meetingModal");
+        ctx.fillRect(
+            room.x * scaleX,
+            room.y * scaleY,
+            room.w * scaleX,
+            room.h * scaleY
+        );
 
-    if (result.ejected) {
+    });
 
-      showToast(
-        result.ejected.nickname + " 님이 퇴출되었습니다."
-      );
+    ctx.fillStyle = "#8192ad";
 
-    } else {
+    ctx.fillRect(
+        corridor.x * scaleX,
+        corridor.y * scaleY,
+        corridor.w * scaleX,
+        corridor.h * scaleY
+    );
 
-      showToast("투표가 종료되었습니다. 아무도 퇴출되지 않았습니다.");
+    // 남은 미션 위치
 
-    }
+    const completed =
+        state.completedMissions || [];
 
-    if (result.gameOver) {
-      showGameResult(result.winner);
-    }
+    const remaining =
+        state.missions.filter(mission =>
+            !completed.includes(mission.id)
+        );
 
-  } catch (error) {
+    remaining.forEach(mission => {
 
-    showToast(error.message);
+        const room = rooms.find(item =>
+            item.id === mission.room
+        );
 
-  }
+        if (!room) return;
 
-}
+        ctx.fillStyle = "#ffd60a";
 
-</script>
+        ctx.beginPath();
 
-<!-- GAME RESULT MODAL -->
+        ctx.arc(
+            (room.x + room.w / 2) * scaleX,
+            (room.y + room.h / 2) * scaleY,
+            3,
+            0,
+            Math.PI * 2
+        );
 
-<div id="resultModal" class="modal-backdrop">
+        ctx.fill();
 
-  <div class="modal center">
+    });
 
-    <div id="resultIcon"
-         style="font-size:75px">
-      🏆
-    </div>
+    // 내 위치
 
-    <div class="eyebrow">GAME FINISHED</div>
+    ctx.fillStyle = "#4389ff";
 
-    <h1 id="resultTitle"
-        style="font-size:38px">
-      게임 종료
-    </h1>
+    ctx.beginPath();
 
-    <p id="resultDescription"
-       class="muted">
-      게임 결과
-    </p>
+    ctx.arc(
+        state.position.x * scaleX,
+        state.position.y * scaleY,
+        5,
+        0,
+        Math.PI * 2
+    );
 
-    <div class="button-stack">
+    ctx.fill();
 
-      <button class="btn btn-primary"
-              onclick="returnToLobby()">
-        로비로 돌아가기
-      </button>
+}/* =========================================
+   15. MATH QUESTION GENERATOR
+========================================= */
 
-    </div>
+function randomInt(min, max) {
 
-  </div>
-
-</div>
-
-
-<script>
-
-/* =====================================
-   GAME RESULT
-===================================== */
-
-function showGameResult(winner) {
-
-  GAME_STATE.gameStarted = false;
-
-  GAME_STATE.currentMeeting = false;
-
-  GAME_STATE.alive = false;
-
-  cancelAnimationFrame(animationFrame);
-
-  clearInterval(meetingInterval);
-
-  if (winner === "students") {
-
-    $("resultIcon").textContent = "🎓";
-
-    $("resultTitle").textContent = "모범생 승리!";
-
-    $("resultDescription").textContent =
-      "학교를 지켜냈습니다. 훌륭합니다!";
-
-  } else if (winner === "impostors") {
-
-    $("resultIcon").textContent = "😈";
-
-    $("resultTitle").textContent = "시험지 도둑 승리!";
-
-    $("resultDescription").textContent =
-      "시험지 도둑이 학교를 장악했습니다.";
-
-  } else {
-
-    $("resultIcon").textContent = "🏁";
-
-    $("resultTitle").textContent = "게임 종료";
-
-    $("resultDescription").textContent =
-      "게임이 종료되었습니다.";
-
-  }
-
-  openModal("resultModal");
+    return Math.floor(
+        Math.random() * (max - min + 1)
+    ) + min;
 
 }
 
-/* =====================================
-   CHECK VICTORY
-===================================== */
+function gcd(a, b) {
 
-function checkVictory() {
+    while (b !== 0) {
 
-  const room = GAME_STATE.currentRoom;
+        const temp = b;
 
-  if (!room) return;
+        b = a % b;
 
-  if (room.game?.ended) {
+        a = temp;
 
-    showGameResult(room.game.winner);
+    }
 
-    return;
-
-  }
-
-  const alivePlayers =
-    room.players.filter(player => player.alive);
-
-  const aliveImpostors =
-    countAliveImpostors(room);
-
-  const aliveStudents =
-    alivePlayers.length-aliveImpostors;
-
-  if (aliveImpostors <= 0) {
-
-    showGameResult("students");
-
-    return;
-
-  }
-
-  if (aliveImpostors >= aliveStudents) {
-
-    showGameResult("impostors");
-
-    return;
-
-  }
-
-  const completed =
-    room.tasksCompleted || 0;
-
-  const total =
-    room.totalTasks || CONFIG.TASK_COUNT;
-
-  if (
-    !GAME_STATE.isImpostor &&
-    completed >= total
-  ) {
-
-    showToast("모든 미션이 완료되었습니다!");
-
-  }
+    return Math.abs(a);
 
 }
 
-/* =====================================
-   GAME INITIALIZATION
-===================================== */
+function makeQuestion(
+    category,
+    question,
+    answer,
+    unit = ""
+) {
 
-function initializeGame() {
+    const correct = Number(
+        Number(answer).toFixed(2)
+    );
 
-  const room = GAME_STATE.currentRoom;
+    const choices = new Set([correct]);
 
-  if (!room) return;
+    while (choices.size < 4) {
 
-  $("gameRoomCode").textContent =
-    GAME_STATE.roomCode;
+        const offset =
+            randomInt(1, 9) *
+            (Math.random() < .5 ? -1 : 1);
 
-  const me = getCurrentPlayer(room);
+        const candidate = Number(
+            Math.max(
+                0,
+                correct + offset
+            ).toFixed(2)
+        );
 
-  if (me) {
+        choices.add(candidate);
 
-    LOCAL_PLAYER.x =
-      Number.isFinite(me.x) ? me.x : 600;
+    }
 
-    LOCAL_PLAYER.y =
-      Number.isFinite(me.y) ? me.y : 400;
+    const answers =
+        shuffleArray([...choices]);
 
-  }
+    return {
 
-  GAME_STATE.alive = true;
+        id: crypto.randomUUID(),
 
-  updateImpostorButtons();
+        category,
 
-  updateTaskProgress();
+        question,
 
-  if (animationFrame) {
-    cancelAnimationFrame(animationFrame);
-  }
+        answer: correct,
 
-  gameLoop();
+        unit,
 
-  startGameplayPolling();
+        answers,
 
-  showToast(
-    GAME_STATE.isImpostor
-      ? "정체를 숨기세요!"
-      : "수학 미션을 시작하세요!"
-  );
+        room: null
+
+    };
 
 }
 
-/* =====================================
-   GAMEPLAY POLLING
-===================================== */
 
-let gameplayPolling = null;
+/* 비례식의 성질 */
 
-async function startGameplayPolling() {
+function generateProportion() {
 
-  stopGameplayPolling();
+    const a = randomInt(2, 9);
 
-  gameplayPolling = setInterval(async () => {
+    const b = randomInt(2, 9);
 
-    if (!GAME_STATE.roomCode) return;
+    const c = randomInt(2, 9);
+
+    const d = a * c / b;
+
+    return makeQuestion(
+        "비례식의 성질",
+        `${a} : ${b} = ${c} : □ 일 때 □의 값은?`,
+        d
+    );
+
+}
+
+
+/* 비례배분 */
+
+function generateDistribution() {
+
+    const a = randomInt(2, 8);
+
+    const b = randomInt(2, 8);
+
+    const total =
+        (a + b) * randomInt(3, 12);
+
+    const first =
+        total * a / (a + b);
+
+    return makeQuestion(
+        "비례배분",
+        `${total}을 ${a} : ${b}로 비례배분할 때 첫 번째 양은?`,
+        first
+    );
+
+}
+
+
+/* 분수의 나눗셈 */
+
+function generateFractionDivision() {
+
+    const a = randomInt(1, 9);
+
+    const b = randomInt(2, 9);
+
+    const c = randomInt(1, 9);
+
+    const d = randomInt(2, 9);
+
+    const answer =
+        (a / b) / (c / d);
+
+    return makeQuestion(
+        "분수의 나눗셈",
+        `${a}/${b} ÷ ${c}/${d}의 값은?`,
+        answer
+    );
+
+}
+
+
+/* 비와 비율 및 백분율 */
+
+function generatePercentage() {
+
+    const total = randomInt(2, 20) * 10;
+
+    const percentage =
+        randomInt(1, 10) * 10;
+
+    const answer =
+        total * percentage / 100;
+
+    return makeQuestion(
+        "비와 비율 · 백분율",
+        `${total}의 ${percentage}%는 얼마일까요?`,
+        answer
+    );
+
+}
+
+
+/* 소수의 나눗셈 */
+
+function generateDecimalDivision() {
+
+    const divisor =
+        randomInt(2, 9);
+
+    const answer =
+        randomInt(2, 20) / 10;
+
+    const dividend =
+        Number(
+            (divisor * answer).toFixed(2)
+        );
+
+    return makeQuestion(
+        "소수의 나눗셈",
+        `${dividend} ÷ ${divisor}의 값은?`,
+        answer
+    );
+
+}
+
+
+/* 원의 넓이 */
+
+function generateCircleArea() {
+
+    const radius =
+        randomInt(2, 10);
+
+    const answer =
+        Number(
+            (3.14 * radius * radius).toFixed(2)
+        );
+
+    return makeQuestion(
+        "원의 넓이",
+        `반지름이 ${radius}cm인 원의 넓이는? (원주율 3.14)`,
+        answer,
+        "㎠"
+    );
+
+}
+
+
+/* 직육면체의 부피 */
+
+function generateVolume() {
+
+    const length = randomInt(2, 9);
+
+    const width = randomInt(2, 9);
+
+    const height = randomInt(2, 9);
+
+    const answer =
+        length * width * height;
+
+    return makeQuestion(
+        "직육면체의 부피",
+        `가로 ${length}cm, 세로 ${width}cm, 높이 ${height}cm인 직육면체의 부피는?`,
+        answer,
+        "㎤"
+    );
+
+}
+
+
+/* 전체 문제 생성기 */
+
+const questionGenerators = [
+
+    generateProportion,
+
+    generateDistribution,
+
+    generateFractionDivision,
+
+    generatePercentage,
+
+    generateDecimalDivision,
+
+    generateCircleArea,
+
+    generateVolume
+
+];
+
+function generateRandomQuestion() {
+
+    const generator =
+        questionGenerators.at(
+            randomInt(
+                0,
+                questionGenerators.length - 1
+            )
+        );
+
+    return generator();
+
+}
+
+
+/* 미션 구역 배치 */
+
+function createMissionSet() {
+
+    const roomIds = rooms.map(room =>
+        room.id
+    );
+
+    return roomIds.map((roomId, index) => {
+
+        const question =
+            generateRandomQuestion();
+
+        return {
+
+            ...question,
+
+            id: "mission-" + index,
+
+            room: roomId,
+
+            completed: false
+
+        };
+
+    });
+
+}/* =========================================
+   16. MISSION SYSTEM
+========================================= */
+
+let currentMission = null;
+
+function getNearbyMission() {
+
+    const x = state.position.x;
+
+    const y = state.position.y;
+
+    return state.missions.find(mission => {
+
+        if (
+            state.completedMissions.includes(
+                mission.id
+            )
+        ) return false;
+
+        const room = rooms.find(item =>
+            item.id === mission.room
+        );
+
+        if (!room) return false;
+
+        const centerX =
+            room.x + room.w / 2;
+
+        const centerY =
+            room.y + room.h / 2;
+
+        return Math.hypot(
+            x - centerX,
+            y - centerY
+        ) < 85;
+
+    });
+
+}
+
+function interact() {
+
+    if (
+        !state.gameStarted ||
+        state.gameEnded ||
+        !state.alive
+    ) return;
+
+    if (state.meeting) return;
+
+    if (state.role === "thief") {
+
+        showToast(
+            "도둑은 일반 미션을 완료할 수 없습니다."
+        );
+
+        return;
+
+    }
+
+    const mission = getNearbyMission();
+
+    if (!mission) {
+
+        const nearbyRoom =
+            getRoomAt(
+                state.position.x,
+                state.position.y
+            );
+
+        if (nearbyRoom === "중앙 복도") {
+
+            emergencyMeeting();
+
+        } else {
+
+            showToast(
+                "미션 장소에 더 가까이 이동하세요."
+            );
+
+        }
+
+        return;
+
+    }
+
+    currentMission = mission;
+
+    openMission(mission);
+
+}
+
+function openMission(mission) {
+
+    document.getElementById("missionTitle")
+        .textContent = "📚 " + mission.category;
+
+    document.getElementById("missionQuestion")
+        .textContent = mission.question;
+
+    document.getElementById("missionFeedback")
+        .textContent = "";
+
+    const container =
+        document.getElementById("missionAnswers");
+
+    container.replaceChildren();
+
+    mission.answers.forEach((answer, index) => {
+
+        const button =
+            document.createElement("button");
+
+        button.className =
+            "btn btn-secondary";
+
+        button.textContent =
+            String(answer) +
+            (mission.unit || "");
+
+        button.onclick = () => {
+
+            submitMissionAnswer(answer);
+
+        };
+
+        container.append(button);
+
+    });
+
+    showModal("missionModal");
+
+}
+
+async function submitMissionAnswer(answer) {
+
+    if (!currentMission) return;
+
+    const feedback =
+        document.getElementById("missionFeedback");
+
+    if (
+        Number(answer) !==
+        Number(currentMission.answer)
+    ) {
+
+        feedback.textContent =
+            "아쉽습니다! 다시 생각해 보세요.";
+
+        feedback.style.color = "#ff6961";
+
+        return;
+
+    }
+
+    feedback.textContent =
+        "정답입니다! 미션 완료!";
+
+    feedback.style.color = "#30d158";
+
+    const missionId =
+        currentMission.id;
+
+    if (
+        state.completedMissions.includes(missionId)
+    ) {
+
+        closeModal("missionModal");
+
+        return;
+
+    }
+
+    state.completedMissions.push(missionId);
+
+    closeModal("missionModal");
+
+    currentMission = null;
+
+    showToast("미션을 완료했습니다!");
+
+    await publishMissionCompletion(missionId);
+
+    updateMissionUI({
+        missions: state.missions,
+        completedMissions: state.completedMissions
+    });
+
+    drawMiniMap();
+
+}
+
+async function publishMissionCompletion(missionId) {
 
     try {
 
-      const room = await getRoom(
-        GAME_STATE.roomCode
-      );
+        /*
+          단일 JSON PATCH는 동시 완료 요청을
+          안전하게 병합하지 못할 수 있다.
 
-      if (!room) {
+          실제 배포에서는 Edge Function 또는
+          데이터베이스 RPC에서 검증 및 처리해야 한다.
+        */
 
-        stopGameplayPolling();
+        const room = await fetchRoom();
 
-        showToast("게임 방이 사라졌습니다.");
+        if (!room) return;
 
-        returnToLobby();
+        const completed = [
+            ...new Set([
+                ...(room.data.completedMissions || []),
+                missionId
+            ])
+        ];
 
-        return;
+        const updated = {
+            ...room.data,
+            completedMissions: completed
+        };
 
-      }
+        await supabaseRequest(
+            ROOM_API + "?code=eq." +
+            encodeURIComponent(state.roomCode),
+            {
+                method: "PATCH",
 
-      GAME_STATE.currentRoom = room.data;
+                headers: {
+                    "Prefer": "return=minimal"
+                },
 
-      const currentPlayer =
-        getCurrentPlayer(room.data);
+                body: JSON.stringify({
+                    data: updated
+                })
+            }
+        );
 
-      if (currentPlayer) {
+        state.completedMissions = completed;
 
-        GAME_STATE.alive =
-          currentPlayer.alive;
+        if (
+            completed.length >=
+            state.missions.length
+        ) {
 
-      }
+            await checkVictory();
 
-      if (room.data.status === "ended") {
-
-        stopGameplayPolling();
-
-        showGameResult(room.data.game?.winner);
-
-        return;
-
-      }
-
-      if (room.data.meeting?.active) {
-
-        if (!GAME_STATE.currentMeeting) {
-          showMeeting();
         }
-
-        renderVotes();
-
-        renderMeetingMessages();
-
-      } else if (GAME_STATE.currentMeeting) {
-
-        GAME_STATE.currentMeeting = false;
-
-        clearInterval(meetingInterval);
-
-        closeModal("meetingModal");
-
-      }
-
-      updateTaskProgress();
-
-      checkVictory();
 
     } catch (error) {
 
-      console.warn("Gameplay sync error:",error);
+        console.error(
+            "MISSION SYNC ERROR:",
+            error
+        );
+
+        showToast(
+            "미션 서버 동기화에 실패했습니다."
+        );
 
     }
 
-  },CONFIG.POLL_INTERVAL);
+}
+
+
+/* 미션 진행률 */
+
+function getMissionPercentage() {
+
+    if (!state.missions.length) return 0;
+
+    return Math.round(
+        state.completedMissions.length /
+        state.missions.length * 100
+    );
+
+}/* =========================================
+   17. THIEF SYSTEM
+========================================= */
+
+let lastAttackTime = 0;
+
+let lastVentTime = 0;
+
+let blackoutUntil = 0;
+
+const ATTACK_COOLDOWN = 20000;
+
+const VENT_COOLDOWN = 8000;
+
+function findNearbyPlayer() {
+
+    return state.players.find(player => {
+
+        if (
+            player.id === state.playerId ||
+            player.alive === false
+        ) return false;
+
+        const position =
+            player.position || {
+                x: 475,
+                y: 325
+            };
+
+        return Math.hypot(
+            state.position.x - position.x,
+            state.position.y - position.y
+        ) < 45;
+
+    });
 
 }
 
-function stopGameplayPolling() {
+async function attackPlayer() {
 
-  if (gameplayPolling) {
+    if (
+        state.role !== "thief" ||
+        !state.gameStarted ||
+        !state.alive ||
+        state.meeting
+    ) {
 
-    clearInterval(gameplayPolling);
+        showToast("기습을 사용할 수 없습니다.");
 
-    gameplayPolling = null;
+        return;
 
-  }
+    }
+
+    const now = Date.now();
+
+    if (
+        now - lastAttackTime <
+        ATTACK_COOLDOWN
+    ) {
+
+        const remain = Math.ceil(
+            (
+                ATTACK_COOLDOWN -
+                (now - lastAttackTime)
+            ) / 1000
+        );
+
+        showToast(
+            remain + "초 후 다시 사용할 수 있습니다."
+        );
+
+        return;
+
+    }
+
+    const target = findNearbyPlayer();
+
+    if (!target) {
+
+        showToast(
+            "기습할 수 있는 학생이 가까이에 없습니다."
+        );
+
+        return;
+
+    }
+
+    /*
+      실제 사망 처리는 서버가 검증해야 한다.
+      이 클라이언트 구현은 요청 구조의 예시다.
+    */
+
+    const body = {
+
+        id: crypto.randomUUID(),
+
+        victimId: target.id,
+
+        victimName: target.nickname,
+
+        position: {
+            x: target.position?.x ?? 475,
+            y: target.position?.y ?? 325
+        },
+
+        createdAt: Date.now()
+
+    };
+
+    try {
+
+        await submitGameAction({
+            type: "attack",
+            targetId: target.id
+        });
+
+        lastAttackTime = now;
+
+        showToast("기습 요청을 전송했습니다.");
+
+    } catch (error) {
+
+        console.error(error);
+
+        showToast(
+            "기습 요청 실패: " + error.message
+        );
+
+    }
 
 }
 
-/* =====================================
-   RETURN TO LOBBY
-===================================== */
 
-async function returnToLobby() {
+/* 벤트 이동 */
 
-  stopRoomPolling();
+let currentVent = null;
 
-  stopGameplayPolling();
+function findNearbyVent() {
 
-  clearInterval(meetingInterval);
+    return vents.find(vent =>
 
-  cancelAnimationFrame(animationFrame);
+        Math.hypot(
+            state.position.x - vent.x,
+            state.position.y - vent.y
+        ) < 35
 
-  closeModal("resultModal");
-
-  closeModal("meetingModal");
-
-  closeModal("missionModal");
-
-  GAME_STATE.roomCode = null;
-
-  GAME_STATE.playerId = null;
-
-  GAME_STATE.nickname = "";
-
-  GAME_STATE.teacherToken = null;
-
-  GAME_STATE.currentRoom = null;
-
-  GAME_STATE.isTeacher = false;
-
-  GAME_STATE.isImpostor = false;
-
-  GAME_STATE.gameStarted = false;
-
-  GAME_STATE.currentMeeting = false;
-
-  GAME_STATE.alive = true;
-
-  completedMissionIds = [];
-
-  pressedKeys.clear();
-
-  $("nicknameInput").value = "";
-
-  $("roomCodeInput").value = "";
-
-  switchScreen("lobbyScreen");
-
-  showToast("로비로 돌아왔습니다.");
+    );
 
 }
 
-/* =====================================
-   INITIAL PAGE SETUP
-===================================== */
+async function useVent() {
 
-document.addEventListener("DOMContentLoaded", () => {
+    if (
+        state.role !== "thief" ||
+        !state.gameStarted ||
+        !state.alive ||
+        state.meeting
+    ) {
 
-  console.log(
-    "비례식 학교가 준비되었습니다."
-  );
+        showToast(
+            "벤트는 시험지 도둑만 사용할 수 있습니다."
+        );
 
-});
+        return;
+
+    }
+
+    const now = Date.now();
+
+    if (
+        now - lastVentTime <
+        VENT_COOLDOWN
+    ) {
+
+        showToast(
+            "벤트를 잠시 후 다시 사용할 수 있습니다."
+        );
+
+        return;
+
+    }
+
+    const vent = findNearbyVent();
+
+    if (!vent && !currentVent) {
+
+        showToast(
+            "벤트 근처로 이동하세요."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        if (!currentVent) {
+
+            currentVent = vent;
+
+            await submitGameAction({
+                type: "vent-enter",
+                ventRoom: vent.room
+            });
+
+            showToast("벤트에 들어갔습니다.");
+
+        } else {
+
+            const destination =
+                vents.find(item =>
+                    item.room !== currentVent.room
+                );
+
+            if (!destination) return;
+
+            state.position.x =
+                destination.x + 25;
+
+            state.position.y =
+                destination.y + 25;
+
+            await submitGameAction({
+                type: "vent-exit",
+                destinationRoom: destination.room
+            });
+
+            currentVent = null;
+
+            lastVentTime = now;
+
+            showToast("다른 구역으로 이동했습니다.");
+
+        }
+
+        drawMap();
+
+    } catch (error) {
+
+        currentVent = null;
+
+        showToast(error.message);
+
+    }
+
+}
+
+
+/* 정전 */
+
+async function sabotageBlackout() {
+
+    if (
+        state.role !== "thief" ||
+        !state.alive ||
+        state.meeting
+    ) {
+
+        showToast("정전을 사용할 수 없습니다.");
+
+        return;
+
+    }
+
+    try {
+
+        await submitGameAction({
+            type: "blackout"
+        });
+
+        blackoutUntil =
+            Date.now() + 15000;
+
+        showToast("정전 방해 요청을 보냈습니다.");
+
+    } catch (error) {
+
+        showToast(error.message);
+
+    }
+
+}
+
+
+/* 시야 효과 */
+
+function drawBlackout(ctx) {
+
+    if (
+        state.role !== "student" ||
+        Date.now() > blackoutUntil
+    ) return;
+
+    const canvas =
+        document.getElementById("gameCanvas");
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(0,0,0,.91)";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    const gradient =
+        ctx.createRadialGradient(
+            state.position.x,
+            state.position.y,
+            15,
+            state.position.x,
+            state.position.y,
+            125
+        );
+
+    gradient.addColorStop(
+        0,
+        "rgba(0,0,0,0)"
+    );
+
+    gradient.addColorStop(
+        1,
+        "rgba(0,0,0,1)"
+    );
+
+    ctx.globalCompositeOperation = "destination-out";
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        state.position.x,
+        state.position.y,
+        125,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.restore();
+
+}
+
+
+/* 게임 액션 요청 */
+
+async function submitGameAction(action) {
+
+    /*
+      game-action Edge Function의 실제 요청 규격은
+      서버에 구현된 스키마와 일치해야 한다.
+    */
+
+    const response = await fetch(
+        SUPABASE_URL +
+        "/functions/v1/game-action",
+        {
+            method: "POST",
+
+            headers: supabaseHeaders(),
+
+            body: JSON.stringify({
+                roomCode: state.roomCode,
+                playerId: state.playerId,
+                action
+            })
+        }
+    );
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("게임 서버 응답 오류");
+    }
+
+    if (!response.ok) {
+
+        throw new Error(
+            result?.message ||
+            "게임 액션이 거부되었습니다."
+        );
+
+    }
+
+    return result;
+
+}/* =========================================
+   18. REPORT & EMERGENCY MEETING
+========================================= */
+
+function findNearbyBody() {
+
+    const bodies =
+        state.currentRoom?.bodies || [];
+
+    return bodies.find(body =>
+
+        Math.hypot(
+            state.position.x - body.position.x,
+            state.position.y - body.position.y
+        ) < 65
+
+    );
+
+}
+
+
+/* 시체 신고 */
+
+async function reportBody() {
+
+    if (
+        !state.gameStarted ||
+        !state.alive ||
+        state.meeting
+    ) return;
+
+    const body = findNearbyBody();
+
+    if (!body) {
+
+        showToast(
+            "주변에 신고할 시체가 없습니다."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        await submitGameAction({
+            type: "report",
+            bodyId: body.id
+        });
+
+        await openMeeting(
+            "시체가 발견되었습니다!"
+        );
+
+    } catch (error) {
+
+        showToast(error.message);
+
+    }
+
+}
+
+
+/* 긴급 회의 */
+
+async function emergencyMeeting() {
+
+    if (
+        !state.gameStarted ||
+        !state.alive ||
+        state.meeting
+    ) return;
+
+    if (
+        state.currentLocation !== "중앙 복도"
+    ) {
+
+        showToast(
+            "중앙 복도에서 긴급 회의를 소집하세요."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        await submitGameAction({
+            type: "emergency-meeting"
+        });
+
+        await openMeeting(
+            "긴급 회의가 소집되었습니다!"
+        );
+
+    } catch (error) {
+
+        showToast(error.message);
+
+    }
+
+}
+
+
+/* 회의 열기 */
+
+async function openMeeting(description) {
+
+    state.meeting = true;
+
+    state.keys = {};
+
+    stopPlayerMovement();
+
+    document.getElementById(
+        "meetingDescription"
+    ).textContent = description;
+
+    document.getElementById(
+        "voteResult"
+    ).textContent = "";
+
+    state.selectedVote = null;
+
+    renderVoteList();
+
+    showModal("meetingModal");
+
+    await loadMeetingMessages();
+
+}
+
+
+/* 투표 목록 */
+
+function renderVoteList() {
+
+    const container =
+        document.getElementById("voteList");
+
+    container.replaceChildren();
+
+    const players =
+        state.players.filter(player =>
+            player.alive !== false
+        );
+
+    players.forEach(player => {
+
+        const item =
+            document.createElement("div");
+
+        item.className = "vote-item";
+
+        item.textContent =
+            player.nickname +
+            (player.id === state.playerId
+                ? " (나)"
+                : "");
+
+        item.onclick = () => {
+
+            if (player.id === state.playerId) {
+
+                showToast(
+                    "자기 자신에게 투표할 수 없습니다."
+                );
+
+                return;
+
+            }
+
+            state.selectedVote = player.id;
+
+            document.querySelectorAll(".vote-item")
+                .forEach(element => {
+                    element.classList.remove("selected");
+                });
+
+            item.classList.add("selected");
+
+        };
+
+        container.append(item);
+
+    });
+
+}
+
+
+/* 투표 제출 */
+
+async function submitVote() {
+
+    if (!state.meeting) return;
+
+    if (!state.selectedVote) {
+
+        showToast(
+            "투표할 학생을 선택해 주세요."
+        );
+
+        return;
+
+    }
+
+    try {
+
+        const result =
+            await submitGameAction({
+                type: "vote",
+                targetId: state.selectedVote
+            });
+
+        document.getElementById("voteResult")
+            .textContent =
+                result?.message ||
+                "투표가 접수되었습니다.";
+
+        document.getElementById("voteButton")
+            .disabled = true;
+
+    } catch (error) {
+
+        showToast(error.message);
+
+    }
+
+}
+
+
+/* 회의 종료 */
+
+async function closeMeeting() {
+
+    closeModal("meetingModal");
+
+    state.meeting = false;
+
+    state.selectedVote = null;
+
+    document.getElementById("voteButton")
+        .disabled = false;
+
+    if (!state.gameEnded) {
+        startGameLoop();
+    }
+
+}
+
+
+/* 이동 정지 */
+
+function stopPlayerMovement() {
+
+    state.keys = {};
+
+    stopGameLoop();
+
+}
+
+
+/* 회의 메시지 불러오기 */
+
+async function loadMeetingMessages() {
+
+    const container =
+        document.getElementById("gameMessages");
+
+    container.replaceChildren();
+
+    try {
+
+        const room = await fetchRoom();
+
+        if (!room) return;
+
+        const messages =
+            room.data.messages || [];
+
+        messages.forEach(message => {
+
+            appendChatMessage(
+                message.nickname,
+                message.text
+            );
+
+        });
+
+    } catch (error) {
+
+        console.error(
+            "MEETING CHAT:",
+            error
+        );
+
+    }
+
+}/* =========================================
+   19. CHAT & VICTORY SYSTEM
+========================================= */
+
+
+/* 채팅 메시지 표시 */
+
+function appendChatMessage(nickname, message) {
+
+    const container =
+        document.getElementById("gameMessages");
+
+    const row =
+        document.createElement("div");
+
+    const name =
+        document.createElement("strong");
+
+    name.textContent = nickname + ": ";
+
+    const text =
+        document.createElement("span");
+
+    text.textContent = message;
+
+    row.append(name, text);
+
+    container.append(row);
+
+    container.scrollTop =
+        container.scrollHeight;
+
+}
+
+
+/* 채팅 전송 */
+
+async function sendChat() {
+
+    const input =
+        document.getElementById("chatInput");
+
+    const message =
+        input.value.trim();
+
+    if (!message) return;
+
+    if (
+        !state.gameStarted ||
+        state.gameEnded
+    ) return;
+
+    if (!state.alive) {
+
+        showToast(
+            "탈락한 학생은 채팅할 수 없습니다."
+        );
+
+        return;
+
+    }
+
+    if (
+        message.length > 200
+    ) return;
+
+    try {
+
+        await submitGameAction({
+            type: "chat",
+            text: message
+        });
+
+        input.value = "";
+
+    } catch (error) {
+
+        showToast(
+            "채팅 전송 실패: " + error.message
+        );
+
+    }
+
+}
+
+
+/* 채팅 동기화 */
+
+async function syncChat() {
+
+    if (!state.roomCode) return;
+
+    try {
+
+        const room = await fetchRoom();
+
+        if (!room) return;
+
+        const messages =
+            room.data.messages || [];
+
+        const container =
+            document.getElementById("gameMessages");
+
+        const currentCount =
+            container.children.length;
+
+        if (messages.length !== currentCount) {
+
+            container.replaceChildren();
+
+            messages.slice(-100).forEach(message => {
+
+                appendChatMessage(
+                    message.nickname,
+                    message.text
+                );
+
+            });
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+}
+
+
+/* 승리 판정 */
+
+async function checkVictory() {
+
+    if (state.gameEnded) return;
+
+    const completed =
+        state.completedMissions.length;
+
+    const total =
+        state.missions.length;
+
+    if (
+        total > 0 &&
+        completed >= total
+    ) {
+
+        await endGame(
+            "student",
+            "모범생들이 모든 수학 미션을 완료했습니다!"
+        );
+
+        return;
+
+    }
+
+    const alivePlayers =
+        state.players.filter(player =>
+            player.alive !== false
+        );
+
+    const aliveThieves =
+        alivePlayers.filter(player =>
+            player.role === "thief"
+        );
+
+    const aliveStudents =
+        alivePlayers.filter(player =>
+            player.role !== "thief"
+        );
+
+    if (
+        aliveThieves.length === 0 &&
+        alivePlayers.length > 0
+    ) {
+
+        await endGame(
+            "student",
+            "시험지 도둑이 모두 추방되었습니다!"
+        );
+
+        return;
+
+    }
+
+    if (
+        aliveThieves.length >= aliveStudents.length &&
+        aliveThieves.length > 0
+    ) {
+
+        await endGame(
+            "thief",
+            "시험지 도둑이 학교를 장악했습니다!"
+        );
+
+    }
+
+}
+
+
+/* 게임 종료 */
+
+async function endGame(winner, message) {
+
+    if (state.gameEnded) return;
+
+    state.gameEnded = true;
+
+    state.gameStarted = false;
+
+    stopGameLoop();
+
+    stopRoomSync();
+
+    try {
+
+        if (state.isHost) {
+
+            await updateRoomData(data => {
+
+                data.status = "ended";
+
+                data.winner = winner;
+
+                data.resultMessage = message;
+
+                data.endedAt = Date.now();
+
+            });
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "GAME END SYNC:",
+            error
+        );
+
+    }
+
+    finishGame(winner, message);
+
+}
+
+
+/* 결과 화면 */
+
+function finishGame(winner, message) {
+
+    state.gameEnded = true;
+
+    state.gameStarted = false;
+
+    stopGameLoop();
+
+    stopRoomSync();
+
+    const studentWon =
+        winner === "student";
+
+    document.getElementById("resultTitle")
+        .textContent = studentWon
+            ? "🎓 모범생 승리!"
+            : "🕵️ 시험지 도둑 승리!";
+
+    document.getElementById("resultDescription")
+        .textContent = message;
+
+    showModal("resultModal");
+
+}
+
+
+/* 로비 복귀 */
+
+async function returnHome() {
+
+    stopGameLoop();
+
+    stopRoomSync();
+
+    state.gameStarted = false;
+
+    state.gameEnded = false;
+
+    state.meeting = false;
+
+    state.role = null;
+
+    state.currentRoom = null;
+
+    state.players = [];
+
+    state.missions = [];
+
+    state.completedMissions = [];
+
+    state.selectedThieves = [];
+
+    state.bodies = [];
+
+    state.chat = [];
+
+    state.alive = true;
+
+    state.position = {
+        x: 475,
+        y: 325
+    };
+
+    state.roomCode = "";
+
+    state.isHost = false;
+
+    state.keys = {};
+
+    closeModal("resultModal");
+
+    showScreen("homeScreen");
+
+    showToast("로비로 돌아왔습니다.");
+
+}
+
+
+/* 방 데이터 종료 감지 */
+
+function checkRoomEnded(data) {
+
+    if (
+        data.status === "ended" &&
+        !state.gameEnded
+    ) {
+
+        finishGame(
+            data.winner,
+            data.resultMessage || "게임이 종료되었습니다."
+        );
+
+    }
+
+}/* =========================================
+   20. FINAL INITIALIZATION
+========================================= */
+
+
+/* 기존 맵 렌더링 확장 */
+
+const originalDrawMap = drawMap;
+
+drawMap = function() {
+
+    originalDrawMap();
+
+    const canvas =
+        document.getElementById("gameCanvas");
+
+    const ctx = canvas.getContext("2d");
+
+    drawBlackout(ctx);
+
+};
+
+
+/* 방 상태 및 채팅 주기적 확인 */
+
+let chatSyncTimer = null;
+
+function startChatSync() {
+
+    stopChatSync();
+
+    chatSyncTimer = setInterval(() => {
+
+        if (
+            state.gameStarted &&
+            !state.gameEnded
+        ) {
+
+            syncChat();
+
+        }
+
+    }, 2500);
+
+}
+
+function stopChatSync() {
+
+    if (chatSyncTimer) {
+
+        clearInterval(chatSyncTimer);
+
+        chatSyncTimer = null;
+
+    }
+
+}
+
+
+/* 게임 시작 시 채팅 동기화 */
+
+const originalStartGameScreen = startGameScreen;
+
+startGameScreen = function() {
+
+    originalStartGameScreen();
+
+    startChatSync();
+
+};
+
+
+/* 게임 종료 시 채팅 중지 */
+
+const originalFinishGame = finishGame;
+
+finishGame = function(winner, message) {
+
+    stopChatSync();
+
+    originalFinishGame(winner, message);
+
+};
+
+
+/* 로비 복귀 시 정리 */
+
+const originalReturnHome = returnHome;
+
+returnHome = async function() {
+
+    stopChatSync();
+
+    stopRoomSync();
+
+    stopGameLoop();
+
+    await originalReturnHome();
+
+};
+
+
+/* 회의 종료 후 이동 재개 */
+
+document.getElementById("meetingModal")
+    .addEventListener("click", event => {
+
+        if (event.target.id === "meetingModal") {
+
+            // 회의 중 배경 클릭으로 투표를 건너뛰지 않음.
+
+        }
+
+    });
+
+
+/* 페이지 종료 시 정리 */
 
 window.addEventListener("beforeunload", () => {
 
-  stopRoomPolling();
+    stopRoomSync();
 
-  stopGameplayPolling();
+    stopChatSync();
 
-  clearInterval(meetingInterval);
-
-  cancelAnimationFrame(animationFrame);
+    stopGameLoop();
 
 });
 
-/* =====================================
-   MOBILE SAFETY
-===================================== */
 
-document.addEventListener("visibilitychange", () => {
+/* 네트워크 연결 상태 */
 
-  if (document.hidden) {
+window.addEventListener("online", () => {
 
-    pressedKeys.clear();
+    setConnectionStatus(
+        "네트워크 연결됨",
+        true
+    );
 
-  }
+    if (state.roomCode) {
+        syncRoom();
+    }
 
 });
 
-/* =====================================
-   FINAL INITIALIZATION
-===================================== */
+window.addEventListener("offline", () => {
 
-console.log("🏫 비례식 학교 로딩 완료!");
+    setConnectionStatus(
+        "인터넷 연결 끊김",
+        false
+    );
+
+});
+
+
+/* 초기 미니맵 */
+
+function initializeMiniMap() {
+
+    drawMiniMap();
+
+}
+
+
+/* 초기화 보강 */
+
+const originalInitializeGame = initializeGame;
+
+initializeGame = function() {
+
+    originalInitializeGame();
+
+    initializeMiniMap();
+
+};
+
+
+/* 최종 실행 */
+
+initializeGame();
 
 </script>
 
