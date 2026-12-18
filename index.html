@@ -268,18 +268,20 @@
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
-      const dbHost = new Array("click-speed-rank-default-rtdb", "asia-southeast1", "firebasedatabase", "app").join(".");
-      const DB_URL = new Array("https:", "", dbHost).join("/");
+      const sbHost = new Array("fyowbiptdbyegkvvjmxz", "supabase", "co").join(".");
+      const SB_URL = new Array("https:", "", sbHost, "rest", "v1", "ipstj_users").join("/");
+      const SB_KEY = "sb_publishable_edc_3AcBv06WqoCc9TFChg_CQ19dLfh";
 
       let currentUser = localStorage.getItem('ipstj_user') || null;
-      let usersCache = {}, rankTab = 'global';
+      let usersCache = new Array(), rankTab = 'global';
 
-      const api = async (path, method = 'GET', body = null) => {
-        const opt = { method, headers: { 'Content-Type': 'application/json' } };
+      const sbFetch = async (query = '', method = 'GET', body = null, prefer = 'return=representation') => {
+        const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': prefer };
+        const opt = { method, headers };
         if (body) opt.body = JSON.stringify(body);
-        const res = await fetch(`${DB_URL}/${path}.json`, opt);
-        if (!res.ok) throw new Error('DB Error');
-        return await res.json();
+        const res = await fetch(SB_URL + query, opt);
+        if (!res.ok) throw new Error('SB Error');
+        return method === 'GET' || prefer === 'return=representation' ? await res.json() : true;
       };
 
       const updateAuthUI = () => {
@@ -290,11 +292,11 @@
 
       const syncUsers = async () => {
         try {
-          const data = await api('users');
-          usersCache = data || {};
+          const rows = await sbFetch('?select=username,scores');
+          usersCache = rows || new Array();
           $('netStat').textContent = '● ONLINE';
           $('netStat').style.color = '#10b981';
-          if (currentUser && !usersCache[currentUser]) {
+          if (currentUser && !usersCache.find(u => u.username === currentUser)) {
             currentUser = null;
             localStorage.removeItem('ipstj_user');
           }
@@ -309,9 +311,14 @@
       window.saveScore = async (gameId, val) => {
         if (!currentUser) return false;
         try {
+          const rows = await sbFetch(`?username=eq.${encodeURIComponent(currentUser)}&select=scores`);
+          if (!rows || !rows.length) return false;
+          const scores = rows[0].scores || {};
+          if (!scores[gameId]) scores[gameId] = new Array();
           const n = new Date();
           const date = `${n.getMonth()+1}/${n.getDate()} ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`;
-          await api(`users/${encodeURIComponent(currentUser)}/scores/${gameId}`, 'POST', { val: Number(val), date });
+          scores[gameId].push({ val: Number(val), date });
+          await sbFetch(`?username=eq.${encodeURIComponent(currentUser)}`, 'PATCH', { scores }, 'return=minimal');
           await syncUsers();
           return true;
         } catch (e) {
@@ -327,11 +334,11 @@
         const list = $('rList'); list.innerHTML = '';
 
         if (rankTab === 'global') {
-          const board = Object.keys(usersCache).map(u => {
-            const scObj = usersCache[u].scores && usersCache[u].scores[window.curGame];
-            if (!scObj) return null;
-            const vals = Object.values(scObj).map(x => Number(x.val));
-            return vals.length ? { name: u, val: m.higher ? Math.max(...vals) : Math.min(...vals) } : null;
+          const board = usersCache.map(u => {
+            const arr = u.scores && u.scores[window.curGame];
+            if (!arr || !arr.length) return null;
+            const vals = arr.map(x => Number(x.val));
+            return { name: u.username, val: m.higher ? Math.max(...vals) : Math.min(...vals) };
           }).filter(Boolean).sort((a, b) => m.higher ? b.val - a.val : a.val - b.val);
 
           if (!board.length) { list.innerHTML = '<div class="empty">아직 등록된 기록이 없습니다.\n로그인 후 첫 1위에 도전하세요!</div>'; return; }
@@ -342,8 +349,9 @@
           });
         } else {
           if (!currentUser) { list.innerHTML = '<div class="empty">개인 랭킹을 보려면\n먼저 로그인해 주세요!</div>'; return; }
-          const scObj = usersCache[currentUser] && usersCache[currentUser].scores && usersCache[currentUser].scores[window.curGame];
-          const mine = scObj ? Object.values(scObj).sort((a, b) => m.higher ? b.val - a.val : a.val - b.val) : new Array();
+          const meObj = usersCache.find(u => u.username === currentUser);
+          const arr = meObj && meObj.scores && meObj.scores[window.curGame];
+          const mine = arr ? [...arr].sort((a, b) => m.higher ? b.val - a.val : a.val - b.val) : new Array();
           if (!mine.length) { list.innerHTML = '<div class="empty">아직 플레이 기록이 없습니다.</div>'; return; }
           mine.slice(0, 20).forEach((it, i) => {
             list.innerHTML += `<div class="rank-row"><span><span style="color:#2563eb;margin-right:6px;">#${i + 1}</span><span style="color:#94a3b8;font-weight:normal;">${it.date}</span></span><span style="color:#16a34a;">${it.val} ${m.unit}</span></div>`;
@@ -359,17 +367,16 @@
       $('regB').onclick = async () => {
         const id = $('idIn').value.trim(), pw = $('pwIn').value.trim();
         if (!id || !pw) { $('aMsg').textContent = '아이디와 비밀번호를 입력하세요.'; return; }
-        if (/[.#$\[\]\/]/.test(id)) { $('aMsg').textContent = '아이디에 특수기호는 쓸 수 없습니다.'; return; }
-        $('aMsg').textContent = '처리 중...';
+        $('aMsg').textContent = '가입 중...';
         try {
-          const existing = await api(`users/${encodeURIComponent(id)}`);
-          if (existing) { $('aMsg').textContent = '이미 사용 중인 아이디입니다.'; return; }
-          await api(`users/${encodeURIComponent(id)}`, 'PUT', { pw });
+          const ex = await sbFetch(`?username=eq.${encodeURIComponent(id)}&select=username`);
+          if (ex && ex.length) { $('aMsg').textContent = '이미 사용 중인 아이디입니다.'; return; }
+          await sbFetch('', 'POST', { username: id, pw, scores: {} }, 'return=minimal');
           currentUser = id; localStorage.setItem('ipstj_user', id);
           $('aModal').style.display = 'none';
           await syncUsers();
         } catch (e) {
-          $('aMsg').textContent = '서버 연결 실패 (Firebase 규칙을 확인하세요)';
+          $('aMsg').textContent = '가입 실패 (Supabase 연결 오류)';
         }
       };
 
@@ -378,14 +385,14 @@
         if (!id || !pw) { $('aMsg').textContent = '아이디와 비밀번호를 입력하세요.'; return; }
         $('aMsg').textContent = '로그인 중...';
         try {
-          const userObj = await api(`users/${encodeURIComponent(id)}`);
-          if (!userObj) { $('aMsg').textContent = '존재하지 않는 아이디입니다.'; return; }
-          if (userObj.pw !== pw) { $('aMsg').textContent = '비밀번호가 일치하지 않습니다.'; return; }
+          const rows = await sbFetch(`?username=eq.${encodeURIComponent(id)}&select=username,pw`);
+          if (!rows || !rows.length) { $('aMsg').textContent = '존재하지 않는 아이디입니다.'; return; }
+          if (rows[0].pw !== pw) { $('aMsg').textContent = '비밀번호가 일치하지 않습니다.'; return; }
           currentUser = id; localStorage.setItem('ipstj_user', id);
           $('aModal').style.display = 'none';
           await syncUsers();
         } catch (e) {
-          $('aMsg').textContent = '서버 연결 실패';
+          $('aMsg').textContent = '로그인 실패';
         }
       };
 
