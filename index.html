@@ -1,634 +1,1410 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta name="google-site-verification" content="9umLx6AJ8eeL7zhny_3HOjPK90XdHKr7e-r56CETm_8" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ips Tj - 클릭 속도 측정기 & 실시간 온라인 랭킹</title>
+  <title>비례식 학교 - 어몽어스 스타일 수학 추리 게임</title>
   <style>
-    * { box-sizing: border-box; user-select: none; font-family: 'Malgun Gothic', sans-serif; }
-    body { margin: 0; min-height: 100vh; background: #f1f5f9; color: #1e293b; display: flex; align-items: center; justify-content: center; padding: 12px; }
-    .app { width: 1160px; max-width: 100%; min-height: 650px; background: #fff; border-radius: 16px; display: flex; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,0.12); border: 1px solid #e2e8f0; }
-    @media (max-width: 780px) { .app { flex-direction: column; } }
-    .side { width: 210px; background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
-    @media (max-width: 780px) { .side { width: 100%; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #e2e8f0; } }
-    .brand { font-size: 19px; font-weight: 900; color: #0f172a; padding: 4px 10px 12px; border-bottom: 1px solid #e2e8f0; margin-bottom: 6px; }
-    @media (max-width: 780px) { .brand { width: 100%; } }
-    .nav-btn { display: flex; align-items: center; width: 100%; padding: 9px 11px; border: none; border-radius: 8px; background: transparent; color: #475569; font-size: 13px; font-weight: bold; cursor: pointer; text-align: left; }
-    @media (max-width: 780px) { .nav-btn { width: auto; padding: 6px 10px; font-size: 12px; } }
-    .nav-btn.active { background: #fff7ed; color: #9a3412; }
-    .center { flex: 1; padding: 22px 24px; display: flex; flex-direction: column; min-width: 0; }
-    .center h1 { margin: 0 0 6px; font-size: 23px; color: #0f172a; }
-    .center p { margin: 0 0 16px; font-size: 13px; color: #64748b; }
-    .stage { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 360px; }
-    .right { width: 280px; background: #f8fafc; border-left: 1px solid #e2e8f0; padding: 16px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-    @media (max-width: 780px) { .right { width: 100%; border-left: none; border-top: 1px solid #e2e8f0; } }
-    .auth-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
-    .btn { padding: 7px 12px; border: none; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
-    .btn-blue { background: #3b82f6; color: #fff; }
-    .btn-green { background: #10b981; color: #fff; }
-    .btn-dark { background: #334155; color: #fff; }
-    .btn-gray { background: #e2e8f0; color: #475569; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e2e8f0; padding: 3px; border-radius: 8px; }
-    .tab { padding: 6px; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; background: transparent; color: #475569; }
-    .tab.active { background: #3b82f6; color: #fff; }
-    .rank-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: 440px; }
-    .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid #e2e8f0; font-size: 12px; font-weight: bold; }
-    .rank-row.me { background: #dbeafe; border-color: #3b82f6; }
-    .empty { text-align: center; color: #94a3b8; font-size: 12px; margin-top: 40px; line-height: 1.6; white-space: pre-line; }
-    .pad { flex: 1; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: bold; cursor: pointer; text-align: center; white-space: pre-line; padding: 16px; min-height: 240px; }
-    .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.75); display: none; align-items: center; justify-content: center; z-index: 999; padding: 14px; }
-    .modal-box { width: 340px; max-width: 100%; background: #fff; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
-    .modal-box input { padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; user-select: text; }
-    @keyframes popIn { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-    .res-card { animation: popIn 0.25s ease-out; text-align: center; align-items: center; border: 3px solid #3b82f6; }
-    .animal-pic { font-size: 86px; line-height: 1.1; background: #f1f5f9; width: 136px; height: 136px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 4px auto; box-shadow: inset 0 4px 12px rgba(0,0,0,0.08); }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #090d16;
+      color: #f8fafc;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 13, 22, 0.88);
+      z-index: 50;
+      padding: 16px;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .card {
+      background: #131c2e;
+      border: 2px solid #334155;
+      border-radius: 20px;
+      padding: 28px;
+      width: 560px;
+      max-width: 100%;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+    .title-logo {
+      font-size: 36px;
+      font-weight: 900;
+      text-align: center;
+      margin: 0 0 8px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 14px;
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+    .form-row {
+      margin-bottom: 14px;
+    }
+    .form-row label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .input-box {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      user-select: text;
+    }
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .role-btn {
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid #334155;
+      background: #0f172a;
+      color: #cbd5e1;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.15s;
+    }
+    .role-btn.active.crew {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      color: #fff;
+    }
+    .role-btn.active.imp {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fff;
+    }
+    .btn {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      font-size: 17px;
+      padding: 15px;
+      margin-top: 8px;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: #fff;
+    }
+    .btn-success {
+      background: #16a34a;
+      color: #fff;
+    }
+    .btn-dark {
+      background: #334155;
+      color: #e2e8f0;
+    }
+    /* 상단 HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hud-panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 12px 16px;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+    .progress-wrap {
+      width: 260px;
+      height: 16px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #475569;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.3s;
+    }
+    /* 하단 액션 버튼 바 */
+    #actionBar {
+      position: fixed;
+      bottom: 18px;
+      right: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 20;
+    }
+    .act-btn {
+      width: 86px;
+      height: 86px;
+      border-radius: 18px;
+      border: 2px solid #475569;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-weight: bold;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .act-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .act-btn .ico {
+      font-size: 26px;
+    }
+    /* 비례식 미션 모달 */
+    .math-box {
+      background: #0f172a;
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      margin: 14px 0;
+    }
+    .math-q {
+      font-size: 26px;
+      font-weight: 900;
+      color: #facc15;
+      margin: 10px 0;
+      letter-spacing: 1px;
+    }
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .choice-btn {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .choice-btn:hover {
+      background: #2563eb;
+      border-color: #60a5fa;
+    }
+    /* 긴급 회의 & 투표 UI */
+    .meeting-card {
+      width: 820px;
+      max-width: 100%;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .meeting-card {
+        grid-template-columns: 1fr;
+      }
+    }
+    .suspect-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .suspect-item {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .suspect-item.dead {
+      opacity: 0.4;
+      pointer-events: none;
+      text-decoration: line-through;
+    }
+    .suspect-item.selected {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.15);
+    }
+    .chat-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .chat-msg {
+      background: #1e293b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="side" id="sideNav"><div class="brand">⚡ ips Tj</div></div>
-    <div class="center"><h1 id="gTitle"></h1><p id="gDesc"></p><div class="stage" id="stage"></div></div>
-    <div class="right">
-      <div class="auth-bar">
-        <span id="uStat" style="font-size:13px;font-weight:bold;">게스트 모드</span>
-        <div><button id="openAuth" class="btn btn-blue">로그인 / 가입</button><button id="outBtn" class="btn btn-gray" style="display:none;">로그아웃</button></div>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 인게임 상단 HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-panel">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="hudRoleBadge" style="padding:3px 10px;border-radius:6px;font-size:12px;font-weight:bold;background:#0284c7;">모범생</span>
+        <strong id="hudRoomName" style="font-size:15px;color:#f8fafc;">중앙 복도</strong>
       </div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:6px;">
+        학교 비례식 미션 달성도: <span id="hudTaskText" style="color:#4ade80;font-weight:bold;">0 / 6</span>
+      </div>
+      <div class="progress-wrap">
+        <div id="hudTaskBar" class="progress-fill"></div>
+      </div>
+      <div id="hudSabotageAlert" style="font-size:12px;color:#f87171;font-weight:bold;margin-top:6px;"></div>
+    </div>
+
+    <div class="hud-panel" style="text-align:right;font-size:12px;color:#cbd5e1;line-height:1.6;">
+      <div><strong>WASD / 방향키</strong> : 이동</div>
+      <div><strong>E</strong> : 미션 / 소집 | <strong>R</strong> : 신고</div>
+      <div><strong>Q</strong> : 기습(도둑) | <strong>V</strong> : 벤트</div>
+      <div style="margin-top:4px;color:#38bdf8;" id="hudAliveInfo">생존 인원: 8명</div>
+    </div>
+  </div>
+
+  <!-- 하단 액션 버튼 바 -->
+  <div id="actionBar" class="hidden">
+    <button id="btnSabotage" class="act-btn hidden" style="border-color:#f97316;">
+      <span class="ico">⚡</span>
+      <span>정전 방해</span>
+      <span id="cdSabotage" style="font-size:10px;color:#fb923c;">준비됨</span>
+    </button>
+    <button id="btnVent" class="act-btn hidden" style="border-color:#a855f7;">
+      <span class="ico">🕳️</span>
+      <span>벤트 [V]</span>
+      <span style="font-size:10px;color:#c084fc;">순간이동</span>
+    </button>
+    <button id="btnKill" class="act-btn hidden" style="border-color:#ef4444;">
+      <span class="ico">🔪</span>
+      <span>기습 [Q]</span>
+      <span id="cdKill" style="font-size:10px;color:#f87171;">준비됨</span>
+    </button>
+    <button id="btnReport" class="act-btn" style="border-color:#eab308;" disabled>
+      <span class="ico">📢</span>
+      <span>신고 [R]</span>
+      <span style="font-size:10px;color:#facc15;">발견시</span>
+    </button>
+    <button id="btnUse" class="act-btn" style="border-color:#38bdf8;" disabled>
+      <span class="ico">📐</span>
+      <span>사용 [E]</span>
+      <span id="useLabel" style="font-size:10px;color:#7dd3fc;">미션/소집</span>
+    </button>
+  </div>
+
+  <!-- 시작 로비 오버레이 -->
+  <div id="lobbyOverlay" class="overlay">
+    <div class="card">
+      <h1 class="title-logo">🏫 비례식 학교</h1>
+      <p class="subtitle">
+        교실 곳곳에 숨겨진 <strong>비례식·비례배분 미션</strong>을 모두 풀거나,<br>
+        모범생 사이에 숨어든 <strong>시험지 도둑(임포스터)</strong>을 찾아내세요!
+      </p>
+      <div class="form-row">
+        <label>학생 이름 (닉네임)</label>
+        <input id="playerNameInput" class="input-box" type="text" value="수학왕" maxlength="10" />
+      </div>
+      <div class="form-row">
+        <label>역할 선택</label>
+        <div class="role-grid">
+          <div id="pickCrew" class="role-btn active crew">
+            <div style="font-size:24px;">🎓</div>
+            <div style="font-weight:bold;margin-top:4px;">모범생 (크루원)</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">비례식 미션 완료 & 도둑 추리</div>
+          </div>
+          <div id="pickImp" class="role-btn imp">
+            <div style="font-size:24px;">🥷</div>
+            <div style="font-weight:bold;margin-top:4px;">시험지 도둑 (임포스터)</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">정전 방해, 벤트 이동 & 기습</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>전체 학생 수 (AI 포함)</label>
+        <select id="botCountSelect" class="input-box">
+          <option value="6">6명 (모범생 5 vs 도둑 1)</option>
+          <option value="8" selected>8명 (모범생 6 vs 도둑 2)</option>
+          <option value="10">10명 (모범생 8 vs 도둑 2)</option>
+        </select>
+      </div>
+      <button id="startGameBtn" class="btn btn-primary">🔔 등교하기 (게임 시작)</button>
+    </div>
+  </div>
+
+  <!-- 비례식 수학 미션 모달 -->
+  <div id="taskOverlay" class="overlay hidden">
+    <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong id="rTitle" style="font-size:14px;">🏆 실시간 랭킹</strong>
-        <span id="netStat" style="font-size:11px;color:#f59e0b;font-weight:bold;">● 연결중</span>
+        <span id="taskRoomTag" style="font-size:12px;font-weight:bold;color:#38bdf8;">📐 수학실 비례식 과제</span>
+        <button id="closeTaskBtn" class="btn btn-dark" style="padding:6px 12px;font-size:12px;">닫기 [ESC]</button>
       </div>
-      <div class="tabs"><button id="tabG" class="tab active">전체 랭킹</button><button id="tabP" class="tab">내 개인 랭킹</button></div>
-      <div id="rList" class="rank-list"><div class="empty">서버에서 랭킹을 불러오는 중...</div></div>
+      <div class="math-box">
+        <div id="taskPromptText" style="font-size:14px;color:#cbd5e1;">다음 비례식이 성립하도록 □ 안에 알맞은 수를 고르세요.</div>
+        <div id="taskFormulaText" class="math-q">3 : 5 = 12 : □</div>
+        <div id="taskHintText" style="font-size:12px;color:#94a3b8;">힌트: 외항의 곱과 내항의 곱은 같습니다.</div>
+      </div>
+      <div id="taskChoices" class="choice-grid"></div>
+      <div id="taskFeedback" style="text-align:center;font-size:14px;font-weight:bold;min-height:20px;margin-top:10px;"></div>
     </div>
   </div>
-  <div id="aModal" class="modal">
-    <div class="modal-box">
-      <h3 style="margin:0;text-align:center;">ips Tj 로그인 / 회원가입</h3>
-      <input id="idIn" type="text" placeholder="아이디 (닉네임)" maxlength="15" />
-      <input id="pwIn" type="password" placeholder="비밀번호" maxlength="20" />
-      <div id="aMsg" style="font-size:12px;color:#dc2626;text-align:center;min-height:16px;"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button id="logB" class="btn btn-blue" style="padding:10px;">로그인</button><button id="regB" class="btn btn-green" style="padding:10px;">회원가입</button></div>
-      <button id="canB" class="btn btn-gray">닫기</button>
+
+  <!-- 긴급 회의 & 투표 모달 -->
+  <div id="meetingOverlay" class="overlay hidden">
+    <div class="card meeting-card">
+      <div>
+        <h2 id="meetingTitle" style="margin:0 0 6px;color:#facc15;">🚨 긴급 학급 회의!</h2>
+        <p id="meetingSub" style="margin:0 0 12px;font-size:13px;color:#94a3b8;">누가 시험지 도둑인지 토론하고 투표하세요.</p>
+        <div id="suspectList" class="suspect-list"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button id="voteConfirmBtn" class="btn btn-danger" style="flex:1;" disabled>선택한 학생 투표</button>
+          <button id="voteSkipBtn" class="btn btn-dark">기권 (스킵)</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:6px;color:#38bdf8;">💬 학급 알리바이 채팅 (<span id="meetingTimerText">35</span>초)</div>
+        <div id="chatBox" class="chat-box"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <input id="chatInput" class="input-box" type="text" placeholder="알리바이나 의심되는 학생을 입력하세요..." style="padding:9px;font-size:13px;" />
+          <button id="chatSendBtn" class="btn btn-primary" style="width:auto;margin:0;padding:9px 14px;font-size:13px;">전송</button>
+        </div>
+      </div>
     </div>
   </div>
-  <div id="resModal" class="modal">
-    <div class="modal-box res-card" id="resBox">
-      <div id="resBadge" style="font-size:12px;font-weight:bold;padding:4px 12px;border-radius:20px;background:#dbeafe;color:#1d4ed8;">측정 결과</div>
-      <div class="animal-pic" id="resEmoji">🐢</div>
-      <h2 id="resAnimal" style="margin:2px 0;font-size:22px;color:#0f172a;">거북이 등급</h2>
-      <div id="resScore" style="font-size:26px;font-weight:900;color:#2563eb;">0.0 CPS</div>
-      <p id="resDesc" style="margin:4px 0;font-size:13px;color:#475569;line-height:1.5;"></p>
-      <div id="resRankMsg" style="font-size:12px;font-weight:bold;color:#16a34a;"></div>
-      <button id="resClose" class="btn btn-blue" style="width:100%;padding:11px;font-size:14px;margin-top:4px;">확인 (다시 도전)</button>
+
+  <!-- 게임 종료 결과 모달 -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="card" style="text-align:center;">
+      <div id="endEmoji" style="font-size:72px;margin-bottom:8px;">🏆</div>
+      <h1 id="endTitle" style="margin:0 0 8px;font-size:30px;">모범생 승리!</h1>
+      <p id="endReason" style="color:#cbd5e1;font-size:15px;line-height:1.6;margin:0 0 18px;"></p>
+      <div id="endRoleReveal" style="background:#0f172a;padding:14px;border-radius:12px;font-size:13px;color:#94a3b8;margin-bottom:18px;line-height:1.7;"></div>
+      <button id="restartBtn" class="btn btn-primary">🔄 다시 등교하기 (로비로)</button>
     </div>
   </div>
   <script>
-    const $ = id => document.getElementById(id);
-    const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.style.cssText = c; if (txt !== undefined) n.textContent = txt; return n; };
-    window.curGame = 'cps';
-    window.saveScore = async () => false;
-    window.renderRank = () => {};
-    let timer = null;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
-    const animalTiers = {
-      cps: new Array(
-        { min: 13, emoji: '🐉', name: '전설의 드래곤', desc: '인간의 한계를 초월한 초고속 광클!', color: '#7c3aed' },
-        { min: 10, emoji: '🐆', name: '질주하는 치타', desc: '눈에 보이지 않는 엄청난 클릭 속도!', color: '#dc2626' },
-        { min: 7.5, emoji: '🦅', name: '하늘의 매', desc: '상위권 게이머 수준의 날렵한 손놀림!', color: '#2563eb' },
-        { min: 5.5, emoji: '🐇', name: '재빠른 토끼', desc: '평균 이상! 경쾌하고 빠른 클릭입니다.', color: '#16a34a' },
-        { min: 3.5, emoji: '🐢', name: '느긋한 거북이', desc: '조금만 더 서두르면 토끼를 잡을 수 있어요!', color: '#d97706' },
-        { min: 0, emoji: '🐌', name: '산책하는 달팽이', desc: '손가락 스트레칭 후 다시 도전해 보세요!', color: '#64748b' }
-      ),
-      space: new Array(
-        { min: 65, emoji: '🐉', name: '전설의 드래곤', desc: '키보드가 부서질 듯한 폭발적 연타!', color: '#7c3aed' },
-        { min: 50, emoji: '🐆', name: '질주하는 치타', desc: '엄청난 속도의 폭풍 스페이스바 연타!', color: '#dc2626' },
-        { min: 38, emoji: '🐎', name: '질주하는 야생마', desc: '상당히 빠르고 리듬감 있는 연타 실력!', color: '#2563eb' },
-        { min: 28, emoji: '🐕', name: '활기찬 강아지', desc: '평균을 웃도는 준수한 연타 속도입니다.', color: '#16a34a' },
-        { min: 18, emoji: '🐢', name: '느긋한 거북이', desc: '여유로운 한 걸음씩! 조금 더 빠르게 눌러보세요.', color: '#d97706' },
-        { min: 0, emoji: '🦥', name: '졸린 나무늘보', desc: '스페이스바를 두 손가락으로 번갈아 눌러보세요!', color: '#64748b' }
-      ),
-      reaction: new Array(
-        { max: 170, emoji: '⚡', name: '번개 송골매', desc: '프로게이머를 뛰어넘는 초인적 반사신경!', color: '#7c3aed' },
-        { max: 210, emoji: '🐆', name: '사냥하는 치타', desc: '빛의 속도에 가까운 날카로운 반응입니다!', color: '#dc2626' },
-        { max: 250, emoji: '🐈‍⬛', name: '민첩한 검은고양이', desc: '평균보다 훨씬 빠른 훌륭한 반사신경!', color: '#2563eb' },
-        { max: 310, emoji: '🦊', name: '영리한 여우', desc: '안정적이고 준수한 일반인 평균 속도입니다.', color: '#16a34a' },
-        { max: 420, emoji: '🐢', name: '느긋한 거북이', desc: '화면 색깔에 조금만 더 집중해 보세요!', color: '#d97706' },
-        { max: 99999, emoji: '🦥', name: '하품하는 나무늘보', desc: '방금 딴생각 하셨죠? 다시 집중해서 도전!', color: '#64748b' }
-      ),
-      typing: new Array(
-        { min: 550, emoji: '🐉', name: '타자 신 드래곤', desc: '보이지 않는 손가락! 속기사급 타자 실력!', color: '#7c3aed' },
-        { min: 400, emoji: '🐆', name: '질주하는 치타', desc: '엄청나게 빠르고 정확한 키보드 타이핑!', color: '#dc2626' },
-        { min: 280, emoji: '🦅', name: '날렵한 매', desc: '막힘없이 술술 쳐내는 상위권 타자 속도!', color: '#2563eb' },
-        { min: 180, emoji: '🐕', name: '부지런한 강아지', desc: '일상생활에 전혀 무리 없는 준수한 실력!', color: '#16a34a' },
-        { min: 100, emoji: '🐢', name: '느긋한 거북이', desc: '자판 위치를 익히면 금방 빨라질 거예요!', color: '#d97706' },
-        { min: 0, emoji: '🐌', name: '독수리 타법 달팽이', desc: '한 글자씩 정성껏 눌러주셨네요!', color: '#64748b' }
-      ),
-      aim: new Array(
-        { max: 6.5, emoji: '🦅', name: '천리안 흰머리수리', desc: '백발백중! FPS 프로게이머급 에임 실력!', color: '#7c3aed' },
-        { max: 8.5, emoji: '🐆', name: '맹수 치타', desc: '과녁이 뜨자마자 정확하게 낚아채네요!', color: '#dc2626' },
-        { max: 11.0, emoji: '🐺', name: '날카로운 늑대', desc: '정확도와 속도가 모두 뛰어난 사냥꾼!', color: '#2563eb' },
-        { max: 14.5, emoji: '🦊', name: '재빠른 여우', desc: '안정적인 마우스 컨트롤 실력입니다.', color: '#16a34a' },
-        { max: 19.0, emoji: '🐢', name: '느긋한 거북이', desc: '과녁을 조금 더 과감하게 클릭해 보세요!', color: '#d97706' },
-        { max: 99999, emoji: '🐼', name: '대나무 먹는 판다', desc: '여유롭게 산책하듯 과녁을 맞추셨네요!', color: '#64748b' }
-      ),
-      number: new Array(
-        { min: 11, emoji: '🐬', name: '천재 돌고래', desc: '상위 0.1% 초인적 단기 기억력의 소유자!', color: '#7c3aed' },
-        { min: 9, emoji: '🦉', name: '지혜의 부엉이', desc: '엄청난 암기력! 긴 숫자도 거뜬하네요!', color: '#dc2626' },
-        { min: 7, emoji: '🐘', name: '기억왕 코끼리', desc: '평균 이상의 뛰어난 두뇌 회전입니다!', color: '#2563eb' },
-        { min: 5, emoji: '🐕', name: '똑똑한 보더콜리', desc: '준수하고 건강한 기억력 수준입니다.', color: '#16a34a' },
-        { min: 3, emoji: '🐿️', name: '도토리 까먹은 다람쥐', desc: '숫자를 3자리씩 끊어서 외워보세요!', color: '#d97706' },
-        { min: 0, emoji: '🐠', name: '3초 기억 금붕어', desc: '방금 본 숫자가 어디로 갔을까요?!', color: '#64748b' }
-      ),
-      visual: new Array(
-        { min: 11, emoji: '🦅', name: '매의 눈 호크아이', desc: '10x10 초대형 타일도 한눈에 스캔하는 천재!', color: '#7c3aed' },
-        { min: 9, emoji: '🦉', name: '밤의 제왕 수리부엉이', desc: '놀라운 공간 지각력과 시각 기억력!', color: '#dc2626' },
-        { min: 7, emoji: '🐬', name: '영리한 돌고래', desc: '타일 패턴을 아주 잘 포착하고 있습니다!', color: '#2563eb' },
-        { min: 5, emoji: '🐈', name: '눈썰미 좋은 고양이', desc: '평균적인 시각 기억력을 가지고 계시네요.', color: '#16a34a' },
-        { min: 3, emoji: '🐧', name: '뒤뚱뒤뚱 펭귄', desc: '타일을 도형 모양으로 묶어서 기억해 보세요!', color: '#d97706' },
-        { min: 0, emoji: '🐠', name: '깜빡이 금붕어', desc: '눈을 깜빡이는 사이에 타일이 사라졌네요!', color: '#64748b' }
-      ),
-      chimp: new Array(
-        { min: 14, emoji: '🦍', name: '초지능 실버백 고릴라', desc: '침팬지를 압도하는 경이로운 순간 기억력!', color: '#7c3aed' },
-        { min: 11, emoji: '🐒', name: '천재 침팬지 아유무', desc: '실제 천재 침팬지와 맞먹는 대단한 실력!', color: '#dc2626' },
-        { min: 9, emoji: '🐬', name: '영리한 돌고래', desc: '순간적인 잔상 기억력이 매우 뛰어납니다!', color: '#2563eb' },
-        { min: 7, emoji: '🐕', name: '똑똑한 강아지', desc: '일반인 평균 수준의 좋은 기억력입니다.', color: '#16a34a' },
-        { min: 6, emoji: '🐔', name: '꼬꼬댁 병아리', desc: '1번을 누르기 전에 전체 위치를 먼저 스캔하세요!', color: '#d97706' },
-        { min: 0, emoji: '🐠', name: '순수한 금붕어', desc: '2번부터 어디 있었는지 하얗게 잊어버렸네요!', color: '#64748b' }
-      ),
-      tetris: new Array(
-        { min: 5000, emoji: '🐉', name: '테트리스 신 드래곤', desc: '블록이 하나가 된 경이로운 퍼즐 마스터!', color: '#7c3aed' },
-        { min: 3000, emoji: '🦁', name: '백수의 왕 사자', desc: '엄청난 위기 관리 능력과 콤보 실력!', color: '#dc2626' },
-        { min: 1500, emoji: '🦊', name: '영리한 여우', desc: '깔끔한 줄 삭제와 안정적인 빌드업!', color: '#2563eb' },
-        { min: 700, emoji: '🦫', name: '건축가 비버', desc: '차곡차곡 블록을 잘 쌓아 올리시네요!', color: '#16a34a' },
-        { min: 200, emoji: '🐢', name: '느긋한 거북이', desc: '스페이스바로 빠르게 꽂고 Z/X로 회전해 보세요!', color: '#d97706' },
-        { min: 0, emoji: '🐣', name: '병아리 건축가', desc: '빈틈없이 한 줄을 채우면 블록이 사라집니다!', color: '#64748b' }
-      )
-    };
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
-    window.showAnimalResult = (gameId, val, savedOk, onRetry) => {
-      const m = window.gameMeta[gameId];
-      const tiers = animalTiers[gameId];
-      if (!tiers) return;
-      const num = Number(val);
-      const picked = m.higher ? tiers.find(t => num >= t.min) : tiers.find(t => num <= t.max);
-      const t = picked || tiers[tiers.length - 1];
-      $('resBadge').textContent = `${m.name} 결과`;
-      $('resEmoji').textContent = t.emoji;
-      $('resAnimal').textContent = t.name;
-      $('resAnimal').style.color = t.color;
-      $('resScore').textContent = `${val} ${m.unit}`;
-      $('resScore').style.color = t.color;
-      $('resDesc').textContent = t.desc;
-      $('resRankMsg').textContent = savedOk ? '✅ 실시간 온라인 랭킹에 기록 등록 완료!' : '⚠️ 로그인하면 내 기록이 온라인 랭킹에 등록됩니다';
-      $('resRankMsg').style.color = savedOk ? '#16a34a' : '#d97706';
-      $('resBox').style.borderColor = t.color;
-      $('resModal').style.display = 'flex';
-      $('resClose').onclick = () => { $('resModal').style.display = 'none'; if (onRetry) onRetry(); };
-    };
+    // 학교 전체 맵 크기 (2400 x 1700)
+    const MAP_W = 2400;
+    const MAP_H = 1700;
 
-      number: () => {
-        clearStage('🔢 숫자 기억력 테스트', '나타나는 숫자를 외웠다가 똑같이 입력하세요.');
-        let lvl = 1, ans = '';
-        const box = el('div', 'flex:1;background:#1e293b;color:#fff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;min-height:280px;');
-        const next = () => {
-          ans = ''; for (let i=0;i<lvl+2;i++) ans += Math.floor(Math.random()*10);
-          box.innerHTML = ''; box.append(el('div', 'font-size:14px;color:#94a3b8;', `레벨 ${lvl}`), el('div', 'font-size:34px;font-weight:bold;letter-spacing:4px;', ans));
-          timer = setTimeout(() => {
-            box.innerHTML = '';
-            const inp = el('input', 'padding:10px;font-size:20px;text-align:center;border-radius:8px;border:none;user-select:text;');
-            const btn = el('button', '', '제출'); btn.className = 'btn btn-blue';
-            btn.onclick = async () => {
-              if (inp.value.trim()===ans) { lvl++; next(); }
-              else {
-                const ok = await window.saveScore('number', lvl);
-                box.innerHTML = '';
-                const r = el('button', 'background:#ef4444;color:#fff;', '다시 도전'); r.className = 'btn';
-                r.onclick = () => { lvl=1; next(); };
-                box.append(el('div', 'font-size:18px;font-weight:bold;text-align:center;white-space:pre-line;', `오답! 정답: ${ans}\n도달: Lv.${lvl}`), r);
-                window.showAnimalResult('number', lvl, ok, () => { lvl=1; next(); });
-              }
-            };
-            box.append(el('div', 'font-size:15px;', '방금 본 숫자를 입력하세요'), inp, btn); inp.focus();
-          }, 1700);
-        };
-        next(); $('stage').appendChild(box);
-      },
-      visual: () => {
-        clearStage('🟦 시각 기억력 테스트', '하얗게 반짝이는 타일 위치를 기억해 모두 클릭하세요 (최대 10x10).');
-        let lvl = 1;
-        const grid = el('div', 'flex:1;background:#1e293b;border-radius:14px;display:grid;gap:6px;padding:18px;min-height:360px;');
-        const stLvl = () => {
-          grid.innerHTML = '';
-          const size = Math.min(10, 3 + Math.floor((lvl + 1) / 2)), total = size * size, cnt = Math.min(Math.floor(total * 0.45), lvl + 2);
-          grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-          const tg = new Set(); while (tg.size < cnt) tg.add(Math.floor(Math.random() * total));
-          let found = 0, lock = true;
-          for (let i = 0; i < total; i++) {
-            const c = el('div', `border-radius:6px;cursor:pointer;background:${tg.has(i)?'#fff':'#334155'};`);
-            c.onclick = async () => {
-              if (lock || c.dataset.d) return;
-              if (tg.has(i)) { c.style.background='#38bdf8'; c.dataset.d='1'; found++; if (found===cnt) { lvl++; setTimeout(stLvl, 400); } }
-              else {
-                const ok = await window.saveScore('visual', lvl);
-                const endLvl = lvl;
-                window.showAnimalResult('visual', endLvl, ok, () => { lvl=1; stLvl(); });
-              }
-            };
-            grid.appendChild(c);
-          }
-          timer = setTimeout(() => { grid.childNodes.forEach(x => x.style.background='#334155'); lock=false; }, 1100 + size * 60);
-        };
-        stLvl(); $('stage').appendChild(grid);
-      },
-      chimp: () => {
-        clearStage('🐵 침팬지 테스트', '1번부터 순서대로 클릭하세요 (최대 10x10).');
-        let cnt = 5;
-        const bd = el('div', 'flex:1;background:#0f172a;border-radius:14px;display:grid;gap:5px;padding:16px;min-height:360px;');
-        const init = () => {
-          bd.innerHTML = '';
-          const size = Math.min(10, Math.max(5, Math.ceil(Math.sqrt(cnt * 2)))), total = size * size;
-          bd.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-          const pos = new Array(); while (pos.length < cnt) { const r = Math.floor(Math.random() * total); if (!pos.includes(r)) pos.push(r); }
-          let nxt = 1; const fSize = size >= 9 ? '13px' : size >= 7 ? '16px' : '20px';
-          for (let i = 0; i < total; i++) {
-            const idx = pos.indexOf(i); if (idx === -1) { bd.appendChild(el('div')); continue; }
-            const num = idx + 1, card = el('div', `background:#1e293b;border:2px solid #475569;border-radius:7px;color:#fff;font-size:${fSize};font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;`, String(num));
-            card.dataset.n = num;
-            card.onclick = async () => {
-              if (Number(card.dataset.n) !== nxt) {
-                const ok = await window.saveScore('chimp', cnt);
-                const endCnt = cnt;
-                window.showAnimalResult('chimp', endCnt, ok, () => { cnt=5; init(); });
-                return;
-              }
-              if (nxt === 1) bd.querySelectorAll('[data-n]').forEach(c => { if (c !== card) { c.textContent=''; c.style.background='#fff'; } });
-              card.style.visibility = 'hidden'; nxt++;
-              if (nxt > cnt) { cnt = Math.min(50, cnt + 1); setTimeout(init, 350); }
-            };
-            bd.appendChild(card);
-          }
-        };
-        init(); $('stage').appendChild(bd);
-      },
-      tetris: () => {
-        clearStage('🧱 테트리스', '←→: 이동 | ↓: 소프트드롭 | Space: 즉시하강 | Z/X: 회전 | C: HOLD | F: 전체화면');
-        const wrap = el('div', 'flex:1;background:#0b1120;border-radius:14px;padding:18px;display:flex;align-items:center;justify-content:center;gap:22px;color:#fff;min-height:430px;position:relative;overflow:hidden;');
-        const leftCol = el('div', 'display:flex;flex-direction:column;align-items:center;gap:10px;');
-        const holdBox = el('div', 'border:2px solid #f59e0b;border-radius:10px;padding:10px;background:#111827;text-align:center;');
-        holdBox.innerHTML = '<div style="font-size:12px;font-weight:bold;color:#fbbf24;margin-bottom:6px;">HOLD [C]</div>';
-        const holdCv = el('canvas'); holdCv.width = 80; holdCv.height = 80;
-        holdBox.appendChild(holdCv);
-        const rstBtn = el('button', 'width:104px;padding:9px;', '↻ 새 게임'); rstBtn.className = 'btn btn-blue';
-        const fsBtn = el('button', 'width:104px;padding:9px;background:#8b5cf6;color:#fff;', '⛶ 전체 화면'); fsBtn.className = 'btn';
-        const pauseBtn = el('button', 'width:104px;padding:9px;', '⏸ 일시정지 [P]'); pauseBtn.className = 'btn btn-dark';
-        leftCol.append(holdBox, rstBtn, fsBtn, pauseBtn);
+    // 학교 구역(방) 정의
+    const ROOMS = [
+      { id: 'class1', name: '1-1 교실 (기초 비례식)', x: 140, y: 140, w: 540, h: 420, floor: '#1e293b', border: '#38bdf8' },
+      { id: 'mathlab', name: '수학 탐구실 (비례배분)', x: 930, y: 120, w: 540, h: 400, floor: '#1e1b4b', border: '#818cf8' },
+      { id: 'science', name: '과학 실험실 (농도·속력비)', x: 1720, y: 140, w: 540, h: 420, floor: '#064e3b', border: '#34d399' },
+      { id: 'hallway', name: '중앙 복도 & 긴급 소집실', x: 140, y: 660, w: 2120, h: 380, floor: '#172033', border: '#475569' },
+      { id: 'cafeteria', name: '급식실 (레시피 비율)', x: 140, y: 1140, w: 620, h: 420, floor: '#3f2e1d', border: '#fbbf24' },
+      { id: 'library', name: '도서관 (축척·지도 비례)', x: 920, y: 1140, w: 560, h: 420, floor: '#2e1065', border: '#c084fc' },
+      { id: 'infirmary', name: '보건실 & 교무실', x: 1640, y: 1140, w: 620, h: 420, floor: '#3b0712', border: '#fb7185' }
+    ];
 
-        const boardCv = el('canvas', 'border:2px solid #38bdf8;border-radius:8px;background:#0f172a;box-shadow:0 0 25px rgba(56,189,248,0.25);height:100%;max-height:86vh;aspect-ratio:1/2;');
-        boardCv.width = 240; boardCv.height = 480;
+    // 학교 벽(충돌 장애물) - 방 사이 통로(문)를 제외한 외벽과 칸막이
+    const WALLS = [
+      // 외곽 테두리 벽
+      { x: 100, y: 100, w: 2200, h: 40 },
+      { x: 100, y: 1560, w: 2200, h: 40 },
+      { x: 100, y: 100, w: 40, h: 1500 },
+      { x: 2260, y: 100, w: 40, h: 1500 },
 
-        const rightCol = el('div', 'display:flex;flex-direction:column;gap:14px;min-width:108px;');
-        const nextBox = el('div', 'border:2px solid #38bdf8;border-radius:10px;padding:10px;background:#111827;text-align:center;');
-        nextBox.innerHTML = '<div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">NEXT</div>';
-        const nextCv = el('canvas'); nextCv.width = 80; nextCv.height = 80;
-        nextBox.appendChild(nextCv);
-        const statBox = el('div', 'font-size:14px;font-weight:bold;line-height:2;color:#e2e8f0;background:#111827;padding:12px;border-radius:10px;border:1px solid #1e293b;');
-        rightCol.append(nextBox, statBox);
-        wrap.append(leftCol, boardCv, rightCol);
-        $('stage').appendChild(wrap);
+      // 상단 방들과 중앙 복도 사이 벽 (출입문 160px씩 개방)
+      { x: 140, y: 560, w: 200, h: 100 },
+      { x: 500, y: 560, w: 620, h: 100 },
+      { x: 1280, y: 560, w: 620, h: 100 },
+      { x: 2060, y: 560, w: 200, h: 100 },
 
-        const toggleFS = () => {
-          if (!document.fullscreenElement) {
-            if (wrap.requestFullscreen) wrap.requestFullscreen();
-          } else {
-            if (document.exitFullscreen) document.exitFullscreen();
-          }
-        };
-        fsBtn.onclick = toggleFS;
-        document.onfullscreenchange = () => {
-          const isFS = document.fullscreenElement === wrap;
-          fsBtn.textContent = isFS ? '🗗 창 모드' : '⛶ 전체 화면';
-          wrap.style.borderRadius = isFS ? '0' : '14px';
-        };
+      // 상단 방들 사이의 세로 칸막이 벽
+      { x: 680, y: 140, w: 250, h: 420 },
+      { x: 1470, y: 140, w: 250, h: 420 },
 
-        const ctx = boardCv.getContext('2d'), hCtx = holdCv.getContext('2d'), nCtx = nextCv.getContext('2d');
-        const COLS = 10, ROWS = 20, SZ = 24;
-        const COLORS = new Array(null, '#06b6d4', '#3b82f6', '#f97316', '#eab308', '#22c55e', '#a855f7', '#ef4444');
-        const SHAPES = new Array(
-          null,
-          new Array(new Array(0,0,0,0), new Array(1,1,1,1), new Array(0,0,0,0), new Array(0,0,0,0)),
-          new Array(new Array(2,0,0), new Array(2,2,2), new Array(0,0,0)),
-          new Array(new Array(0,0,3), new Array(3,3,3), new Array(0,0,0)),
-          new Array(new Array(4,4), new Array(4,4)),
-          new Array(new Array(0,5,5), new Array(5,5,0), new Array(0,0,0)),
-          new Array(new Array(0,6,0), new Array(6,6,6), new Array(0,0,0)),
-          new Array(new Array(7,7,0), new Array(0,7,7), new Array(0,0,0))
-        );
+      // 중앙 복도와 하단 방들 사이 벽 (출입문 개방)
+      { x: 140, y: 1040, w: 240, h: 100 },
+      { x: 540, y: 1040, w: 580, h: 100 },
+      { x: 1280, y: 1040, w: 560, h: 100 },
+      { x: 2000, y: 1040, w: 260, h: 100 },
 
-        let board, cur, nxtType, holdType, canHold, score, lines, level, over, paused;
-        const cloneMat = m => m.map(r => [...r]);
-        const newPiece = t => ({ type: t, m: cloneMat(SHAPES[t]), x: t === 4 ? 4 : 3, y: 0 });
-        const randType = () => Math.floor(Math.random() * 7) + 1;
+      // 하단 방들 사이의 세로 칸막이 벽
+      { x: 760, y: 1140, w: 160, h: 420 },
+      { x: 1480, y: 1140, w: 160, h: 420 },
 
-        const collide = (b, p, ox = 0, oy = 0, mat = p.m) => {
-          for (let y = 0; y < mat.length; y++) {
-            for (let x = 0; x < mat[y].length; x++) {
-              if (!mat[y][x]) continue;
-              const nx = p.x + x + ox, ny = p.y + y + oy;
-              if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
-              if (ny >= 0 && b[ny][nx]) return true;
-            }
-          }
-          return false;
-        };
+      // 교실 책상 및 장애물 소품
+      { x: 260, y: 240, w: 120, h: 60 },
+      { x: 460, y: 240, w: 120, h: 60 },
+      { x: 1080, y: 240, w: 240, h: 70 },
+      { x: 1860, y: 250, w: 240, h: 70 },
+      { x: 300, y: 1300, w: 260, h: 70 },
+      { x: 1080, y: 1310, w: 240, h: 70 },
+      { x: 1820, y: 1300, w: 240, h: 70 }
+    ];
 
-        const rotateMat = (m, dir) => {
-          const N = m.length, res = Array.from({ length: N }, () => Array(N).fill(0));
-          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-            if (dir > 0) res[x][N - 1 - y] = m[y][x];
-            else res[N - 1 - x][y] = m[y][x];
-          }
-          return res;
-        };
+    // 벤트(환풍구 - 임포스터 전용 순간이동 통로, 순환 연결)
+    const VENTS = [
+      { id: 0, x: 200, y: 490, label: '1-1 교실 벤트' },
+      { id: 1, x: 1400, y: 190, label: '수학실 벤트' },
+      { id: 2, x: 2190, y: 490, label: '과학실 벤트' },
+      { id: 3, x: 2180, y: 1490, label: '보건실 벤트' },
+      { id: 4, x: 1000, y: 1490, label: '도서관 벤트' },
+      { id: 5, x: 210, y: 1490, label: '급식실 벤트' }
+    ];
 
-        const tryRotate = dir => {
-          const rot = rotateMat(cur.m, dir);
-          const kicks = new Array(0, -1, 1, -2, 2);
-          for (let k of kicks) {
-            if (!collide(board, cur, k, 0, rot)) { cur.x += k; cur.m = rot; return; }
-          }
-        };
-        const drawMini = (c, type) => {
-          c.clearRect(0, 0, 80, 80);
-          if (!type) return;
-          const m = SHAPES[type], s = 18;
-          const ox = Math.floor((80 - m[0].length * s) / 2), oy = Math.floor((80 - m.length * s) / 2);
-          m.forEach((row, y) => row.forEach((v, x) => {
-            if (v) { c.fillStyle = COLORS[v]; c.fillRect(ox + x * s + 1, oy + y * s + 1, s - 2, s - 2); }
-          }));
-        };
+    // 중앙 긴급 소집 버튼
+    const EMERGENCY_BTN = { x: 1200, y: 850, r: 34 };
 
-        const draw = () => {
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 240, 480);
-          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
-          for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * SZ, 0); ctx.lineTo(x * SZ, 480); ctx.stroke(); }
-          for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * SZ); ctx.lineTo(240, y * SZ); ctx.stroke(); }
+    // 비례식 미션 포인트 8곳
+    const TASK_POINTS = [
+      { id: 't1', room: '1-1 교실', title: '칠판 기초 비례식 풀기', x: 410, y: 185, type: 'basic' },
+      { id: 't2', room: '수학 탐구실', title: '사탕 비례배분 계산하기', x: 1200, y: 170, type: 'share' },
+      { id: 't3', room: '과학 실험실', title: '시약 용액 비율 맞추기', x: 1990, y: 185, type: 'ratio' },
+      { id: 't4', room: '급식실', title: '카레 물과 분말 비율 조리', x: 450, y: 1210, type: 'recipe' },
+      { id: 't5', room: '도서관', title: '지도 축척 비례식 해독', x: 1200, y: 1210, type: 'scale' },
+      { id: 't6', room: '보건실', title: '소독약 희석 비례 계산', x: 1950, y: 1210, type: 'basic' },
+      { id: 't7', room: '중앙 복도 서쪽', title: '게시판 퀴즈 비례식', x: 450, y: 730, type: 'share' },
+      { id: 't8', room: '중앙 복도 동쪽', title: '교내 톱니바퀴 회전비', x: 1950, y: 730, type: 'gear' }
+    ];
 
-          board.forEach((row, y) => row.forEach((v, x) => {
-            if (v) { ctx.fillStyle = COLORS[v]; ctx.fillRect(x * SZ + 1, y * SZ + 1, SZ - 2, SZ - 2); }
-          }));
+    // 학생 캐릭터 색상 팔레트 & AI 이름
+    const STUDENT_STYLES = [
+      { color: '#ef4444', name: '빨강이' },
+      { color: '#3b82f6', name: '파랑이' },
+      { color: '#22c55e', name: '초록이' },
+      { color: '#eab308', name: '노랑이' },
+      { color: '#a855f7', name: '보라돌이' },
+      { color: '#f97316', name: '주황이' },
+      { color: '#06b6d4', name: '하늘이' },
+      { color: '#ec4899', name: '분홍이' },
+      { color: '#f8fafc', name: '하양이' },
+      { color: '#64748b', name: '회색이' }
+    ];
 
-          if (cur && !over) {
-            let gy = 0; while (!collide(board, cur, 0, gy + 1)) gy++;
-            ctx.strokeStyle = COLORS[cur.type]; ctx.lineWidth = 1.5;
-            cur.m.forEach((row, y) => row.forEach((v, x) => {
-              if (v) ctx.strokeRect((cur.x + x) * SZ + 2, (cur.y + y + gy) * SZ + 2, SZ - 4, SZ - 4);
-            }));
-            cur.m.forEach((row, y) => row.forEach((v, x) => {
-              if (v) { ctx.fillStyle = COLORS[v]; ctx.fillRect((cur.x + x) * SZ + 1, (cur.y + y) * SZ + 1, SZ - 2, SZ - 2); }
-            }));
-          }
-          if (paused && !over) {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.fillRect(0, 0, 240, 480);
-            ctx.fillStyle = '#facc15'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText('PAUSED', 120, 240);
-          }
-          statBox.innerHTML = `SCORE<br><span style="color:#facc15;font-size:18px;">${score}</span><br>LINES: ${lines}<br>LEVEL: ${level}`;
-        };
+    // 비례식 & 비례배분 수학 문제 자동 생성기
+    function generateRatioProblem(type) {
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      let prompt = '', formula = '', hint = '', answer = 0;
 
-        const lockPiece = async () => {
-          cur.m.forEach((row, y) => row.forEach((v, x) => {
-            if (v && cur.y + y >= 0) board[cur.y + y][cur.x + x] = v;
-          }));
-          let cleared = 0;
-          for (let y = ROWS - 1; y >= 0; y--) {
-            if (board[y].every(v => v !== 0)) { board.splice(y, 1); board.unshift(Array(COLS).fill(0)); cleared++; y++; }
-          }
-          if (cleared > 0) {
-            const pts = new Array(0, 100, 300, 500, 800);
-            score += pts[cleared] * level; lines += cleared; level = Math.floor(lines / 10) + 1;
-            restartLoop();
-          }
-          cur = newPiece(nxtType); nxtType = randType(); canHold = true; drawMini(nCtx, nxtType);
-          if (collide(board, cur)) {
-            over = true; clearInterval(timer); draw();
-            if (document.fullscreenElement) document.exitFullscreen();
-            const ok = await window.saveScore('tetris', score);
-            window.showAnimalResult('tetris', score, ok, initGame);
-          }
-        };
-
-        const step = () => {
-          if (over || paused) return;
-          if (!collide(board, cur, 0, 1)) cur.y++;
-          else lockPiece();
-          draw();
-        };
-
-        const restartLoop = () => {
-          clearInterval(timer);
-          timer = setInterval(step, Math.max(110, 650 - (level - 1) * 55));
-        };
-
-        const togglePause = () => {
-          if (over) return;
-          paused = !paused;
-          pauseBtn.textContent = paused ? '▶ 계속하기 [P]' : '⏸ 일시정지 [P]';
-          draw();
-        };
-
-        const initGame = () => {
-          board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-          score = 0; lines = 0; level = 1; over = false; paused = false; holdType = null; canHold = true;
-          pauseBtn.textContent = '⏸ 일시정지 [P]';
-          cur = newPiece(randType()); nxtType = randType();
-          drawMini(hCtx, null); drawMini(nCtx, nxtType); draw(); restartLoop();
-        };
-
-        window.onkeydown = e => {
-          if (window.curGame !== 'tetris') return;
-          if (e.code === 'KeyF') { toggleFS(); return; }
-          if (e.code === 'KeyP') { togglePause(); return; }
-          if (over || paused) return;
-          if (new Array('ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space').includes(e.code)) e.preventDefault();
-          if (e.code === 'ArrowLeft' && !collide(board, cur, -1, 0)) cur.x--;
-          else if (e.code === 'ArrowRight' && !collide(board, cur, 1, 0)) cur.x++;
-          else if (e.code === 'ArrowDown' && !collide(board, cur, 0, 1)) { cur.y++; score += 1; }
-          else if (e.code === 'Space') { while (!collide(board, cur, 0, 1)) { cur.y++; score += 2; } lockPiece(); }
-          else if (e.code === 'KeyZ') tryRotate(-1);
-          else if (e.code === 'KeyX' || e.code === 'ArrowUp') tryRotate(1);
-          else if (e.code === 'KeyC' && canHold) {
-            canHold = false;
-            const tmp = cur.type;
-            if (!holdType) { holdType = tmp; cur = newPiece(nxtType); nxtType = randType(); drawMini(nCtx, nxtType); }
-            else { cur = newPiece(holdType); holdType = tmp; }
-            drawMini(hCtx, holdType);
-          }
-          draw();
-        };
-
-        rstBtn.onclick = initGame;
-        pauseBtn.onclick = togglePause;
-        initGame();
-      },
-      wheel: () => {
-        clearStage('🎡 돌림판 추첨기', '항목을 쉼표(,)로 입력하고 추첨을 돌려보세요.');
-        const inp = el('input', 'padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;user-select:text;'); inp.value = '치킨, 피자, 떡볶이, 햄버거, 초밥, 라면';
-        const disp = el('div', 'flex:1;background:#0f172a;color:#facc15;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;min-height:240px;', '준비 완료!');
-        const spin = el('button', 'padding:12px;background:#9a3412;color:#fff;font-size:15px;', '🎯 돌림판 돌리기'); spin.className = 'btn';
-        let spins = 0;
-        spin.onclick = () => {
-          const list = inp.value.split(',').map(s => s.trim()).filter(Boolean); if (!list.length) return;
-          let cnt = 0; clearInterval(timer);
-          timer = setInterval(async () => { disp.textContent = list[cnt%list.length]; cnt++; if (cnt>22) { clearInterval(timer); spins++; await window.saveScore('wheel', spins); disp.textContent = `🎉 당첨: ${list[Math.floor(Math.random()*list.length)]}`; } }, 60);
-        };
-        $('stage').append(inp, disp, spin);
-      }
-    };
-
-    menus.forEach(m => {
-      const b = el('button', '', m.name); b.className = 'nav-btn'; b.dataset.id = m.id;
-      b.onclick = () => { window.curGame = m.id; document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x.dataset.id === m.id)); games[m.id](); window.renderRank(); };
-      $('sideNav').appendChild(b);
-    });
-    document.querySelector('.nav-btn').click();
-  </script>
-  <script>
-    (async () => {
-      const $ = id => document.getElementById(id);
-      const sbHost = new Array("jvlafadazjuxnrrqdvjn", "supabase", "co").join(".");
-      const SB_URL = new Array("https:", "", sbHost, "rest", "v1", "ipstj_users").join("/");
-      const SB_KEY = "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
-
-      let currentUser = localStorage.getItem('ipstj_user') || null;
-      let usersCache = new Array(), rankTab = 'global';
-
-      const sbFetch = async (query = '', method = 'GET', body = null, prefer = 'return=representation') => {
-        const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': prefer };
-        const opt = { method, headers };
-        if (body) opt.body = JSON.stringify(body);
-        const res = await fetch(SB_URL + query, opt);
-        if (!res.ok) throw new Error('SB Error');
-        return method === 'GET' || prefer === 'return=representation' ? await res.json() : true;
-      };
-
-      const updateAuthUI = () => {
-        $('uStat').textContent = currentUser ? `👤 ${currentUser}님` : '게스트 모드';
-        $('openAuth').style.display = currentUser ? 'none' : 'inline-block';
-        $('outBtn').style.display = currentUser ? 'inline-block' : 'none';
-      };
-
-      const syncUsers = async () => {
-        try {
-          const rows = await sbFetch('?select=username,scores');
-          usersCache = rows || new Array();
-          $('netStat').textContent = '● ONLINE';
-          $('netStat').style.color = '#10b981';
-          if (currentUser && !usersCache.find(u => u.username === currentUser)) {
-            currentUser = null;
-            localStorage.removeItem('ipstj_user');
-          }
-          updateAuthUI();
-          window.renderRank();
-        } catch (e) {
-          $('netStat').textContent = '● 오프라인';
-          $('netStat').style.color = '#ef4444';
-        }
-      };
-
-      window.saveScore = async (gameId, val) => {
-        if (!currentUser) return false;
-        try {
-          const rows = await sbFetch(`?username=eq.${encodeURIComponent(currentUser)}&select=scores`);
-          if (!rows || !rows.length) return false;
-          const scores = rows[0].scores || {};
-          if (!scores[gameId]) scores[gameId] = new Array();
-          const n = new Date();
-          const date = `${n.getMonth()+1}/${n.getDate()} ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`;
-          scores[gameId].push({ val: Number(val), date });
-          await sbFetch(`?username=eq.${encodeURIComponent(currentUser)}`, 'PATCH', { scores }, 'return=minimal');
-          await syncUsers();
-          return true;
-        } catch (e) {
-          return false;
-        }
-      };
-
-      window.renderRank = () => {
-        const m = window.gameMeta[window.curGame];
-        $('rTitle').textContent = `🏆 ${m.name.slice(2)} (${rankTab === 'global' ? '전체' : '개인'})`;
-        $('tabG').classList.toggle('active', rankTab === 'global');
-        $('tabP').classList.toggle('active', rankTab === 'personal');
-        const list = $('rList'); list.innerHTML = '';
-
-        if (rankTab === 'global') {
-          const board = usersCache.map(u => {
-            const arr = u.scores && u.scores[window.curGame];
-            if (!arr || !arr.length) return null;
-            const vals = arr.map(x => Number(x.val));
-            return { name: u.username, val: m.higher ? Math.max(...vals) : Math.min(...vals) };
-          }).filter(Boolean).sort((a, b) => m.higher ? b.val - a.val : a.val - b.val);
-
-          if (!board.length) { list.innerHTML = '<div class="empty">아직 등록된 기록이 없습니다.\n로그인 후 첫 1위에 도전하세요!</div>'; return; }
-          board.forEach((it, i) => {
-            const me = it.name === currentUser;
-            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}위`;
-            list.innerHTML += `<div class="rank-row ${me ? 'me' : ''}"><span><span style="color:#d97706;margin-right:6px;">${medal}</span>${it.name}${me ? '(나)' : ''}</span><span style="color:#16a34a;">${it.val} ${m.unit}</span></div>`;
-          });
+      if (type === 'basic') {
+        const a = rand(2, 9);
+        let b = rand(2, 9);
+        if (a === b) b++;
+        const k = rand(2, 7);
+        if (Math.random() < 0.5) {
+          formula = `${a} : ${b} = ${a * k} : □`;
+          answer = b * k;
         } else {
-          if (!currentUser) { list.innerHTML = '<div class="empty">개인 랭킹을 보려면\n먼저 로그인해 주세요!</div>'; return; }
-          const meObj = usersCache.find(u => u.username === currentUser);
-          const arr = meObj && meObj.scores && meObj.scores[window.curGame];
-          const mine = arr ? [...arr].sort((a, b) => m.higher ? b.val - a.val : a.val - b.val) : new Array();
-          if (!mine.length) { list.innerHTML = '<div class="empty">아직 플레이 기록이 없습니다.</div>'; return; }
-          mine.slice(0, 20).forEach((it, i) => {
-            list.innerHTML += `<div class="rank-row"><span><span style="color:#2563eb;margin-right:6px;">#${i + 1}</span><span style="color:#94a3b8;font-weight:normal;">${it.date}</span></span><span style="color:#16a34a;">${it.val} ${m.unit}</span></div>`;
-          });
+          formula = `${a} : ${b} = □ : ${b * k}`;
+          answer = a * k;
         }
-      };
+        prompt = '비례식의 성질을 이용해 □ 안에 알맞은 수를 찾으세요.';
+        hint = '외항의 곱(바깥쪽 두 수의 곱) = 내항의 곱(안쪽 두 수의 곱)';
+      } else if (type === 'share') {
+        const a = rand(2, 5);
+        let b = rand(2, 5);
+        if (a === b) b++;
+        const unit = rand(4, 9);
+        const total = (a + b) * unit;
+        const askFirst = Math.random() < 0.5;
+        prompt = `공책 ${total}권을 지수와 민수가 ${a} : ${b}로 비례배분하려고 합니다.`;
+        formula = askFirst ? `지수가 받을 공책 수는? (비율 ${a})` : `민수가 받을 공책 수는? (비율 ${b})`;
+        answer = askFirst ? a * unit : b * unit;
+        hint = `전체 ${total} × (${askFirst ? a : b} / ${a + b}) 를 계산하세요!`;
+      } else if (type === 'recipe') {
+        const water = rand(3, 7);
+        const powder = rand(2, 4);
+        const mult = rand(3, 8);
+        prompt = `급식실 카레는 물과 카레가루를 ${water} : ${powder}의 비율로 섞습니다.`;
+        formula = `물 ${water * mult}컵을 넣을 때 필요한 카레가루(컵)는?`;
+        answer = powder * mult;
+        hint = `${water} : ${powder} = ${water * mult} : □ 비례식을 세워보세요.`;
+      } else if (type === 'scale') {
+        const cm = rand(2, 6);
+        const kmPerCm = rand(3, 8);
+        prompt = `도서관 지도의 축척이 1 : ${kmPerCm * 100000} (지도 1cm = 실제 ${kmPerCm}km) 입니다.`;
+        formula = `지도에서 거리가 ${cm}cm일 때 실제 거리(km)는?`;
+        answer = cm * kmPerCm;
+        hint = `1 : ${kmPerCm} = ${cm} : □`;
+      } else if (type === 'gear') {
+        const teethA = rand(3, 6) * 4;
+        const teethB = rand(2, 5) * 4;
+        const rotA = teethB / 2;
+        prompt = `톱니 수가 ${teethA}개인 톱니바퀴 A와 ${teethB}개인 톱니바퀴 B가 맞물려 돕니다.`;
+        formula = `A가 ${rotA}바퀴 회전할 때 B는 몇 바퀴 도나요?`;
+        answer = (teethA * rotA) / teethB;
+        hint = `톱니 수와 회전수는 반비례합니다: ${teethA} × ${rotA} = ${teethB} × □`;
+      } else {
+        const a = rand(2, 6);
+        const b = rand(3, 8);
+        const k = rand(3, 6);
+        prompt = `과학실에서 파란 용액과 노란 용액을 ${a} : ${b}로 섞어 초록 용액을 만듭니다.`;
+        formula = `노란 용액 ${b * k}mL를 썼다면 파란 용액(mL)은?`;
+        answer = a * k;
+        hint = `${a} : ${b} = □ : ${b * k}`;
+      }
 
-      $('tabG').onclick = () => { rankTab = 'global'; window.renderRank(); };
-      $('tabP').onclick = () => { rankTab = 'personal'; window.renderRank(); };
-      $('openAuth').onclick = () => { $('aMsg').textContent = ''; $('idIn').value = ''; $('pwIn').value = ''; $('aModal').style.display = 'flex'; };
-      $('canB').onclick = () => { $('aModal').style.display = 'none'; };
-
-      $('regB').onclick = async () => {
-        const id = $('idIn').value.trim(), pw = $('pwIn').value.trim();
-        if (!id || !pw) { $('aMsg').textContent = '아이디와 비밀번호를 입력하세요.'; return; }
-        $('aMsg').textContent = '가입 중...';
-        try {
-          const ex = await sbFetch(`?username=eq.${encodeURIComponent(id)}&select=username`);
-          if (ex && ex.length) { $('aMsg').textContent = '이미 사용 중인 아이디입니다.'; return; }
-          await sbFetch('', 'POST', { username: id, pw, scores: {} }, 'return=minimal');
-          currentUser = id; localStorage.setItem('ipstj_user', id);
-          $('aModal').style.display = 'none';
-          await syncUsers();
-        } catch (e) {
-          $('aMsg').textContent = '가입 실패 (SQL Editor 권한 설정 확인)';
-        }
-      };
-
-      $('logB').onclick = async () => {
-        const id = $('idIn').value.trim(), pw = $('pwIn').value.trim();
-        if (!id || !pw) { $('aMsg').textContent = '아이디와 비밀번호를 입력하세요.'; return; }
-        $('aMsg').textContent = '로그인 중...';
-        try {
-          const rows = await sbFetch(`?username=eq.${encodeURIComponent(id)}&select=username,pw`);
-          if (!rows || !rows.length) { $('aMsg').textContent = '존재하지 않는 아이디입니다.'; return; }
-          if (rows[0].pw !== pw) { $('aMsg').textContent = '비밀번호가 일치하지 않습니다.'; return; }
-          currentUser = id; localStorage.setItem('ipstj_user', id);
-          $('aModal').style.display = 'none';
-          await syncUsers();
-        } catch (e) {
-          $('aMsg').textContent = '로그인 실패';
-        }
-      };
-
-      $('outBtn').onclick = () => { currentUser = null; localStorage.removeItem('ipstj_user'); updateAuthUI(); window.renderRank(); };
-
-      await syncUsers();
-      setInterval(syncUsers, 8000);
-    })();
+      // 오답 보기 3개 생성
+      const choices = new Set([answer]);
+      while (choices.size < 4) {
+        const offset = rand(-8, 10);
+        const fake = answer + offset;
+        if (fake > 0 && fake !== answer) choices.add(fake);
+      }
+      const shuffled = Array.from(choices).sort(() => Math.random() - 0.5);
+      return { prompt, formula, hint, answer, choices: shuffled };
+    }
   </script>
-</body>
-</html>
+  <script>
+    // 게임 전역 상태 객체
+    const state = {
+      running: false,
+      paused: false,
+      playerRole: 'crew', // 'crew' 또는 'imp'
+      entities: [],
+      bodies: [],
+      completedTasks: new Set(),
+      totalGoalTasks: 6,
+      killCooldown: 0,
+      sabotageCooldown: 0,
+      sabotageTimer: 0,
+      emergencyCooldown: 15,
+      emergencyUsed: false,
+      activeTaskPoint: null,
+      activeTaskData: null,
+      keys: {},
+      meetingTimer: 0,
+      selectedSuspectId: null,
+      hasVoted: false,
+      votes: {},
+      lastTime: 0
+    };
+
+    // 원과 사각형 충돌 검사 함수
+    function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) < (cr * cr);
+    }
+
+    function canMoveTo(nx, ny, radius = 20) {
+      for (let i = 0; i < WALLS.length; i++) {
+        const w = WALLS[i];
+        if (circleRectCollide(nx, ny, radius, w.x, w.y, w.w, w.h)) return false;
+      }
+      return true;
+    }
+
+    function getRoomName(x, y) {
+      for (let i = 0; i < ROOMS.length; i++) {
+        const r = ROOMS[i];
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.name;
+      }
+      return '학교 복도';
+    }
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    // 로비 역할 선택 UI 이벤트
+    let chosenRole = 'crew';
+    document.getElementById('pickCrew').onclick = () => {
+      chosenRole = 'crew';
+      document.getElementById('pickCrew').classList.add('active');
+      document.getElementById('pickImp').classList.remove('active');
+    };
+    document.getElementById('pickImp').onclick = () => {
+      chosenRole = 'imp';
+      document.getElementById('pickImp').classList.add('active');
+      document.getElementById('pickCrew').classList.remove('active');
+    };
+
+    // 게임 초기화 및 시작
+    function initGame() {
+      const pName = document.getElementById('playerNameInput').value.trim() || '수학왕';
+      const totalCount = parseInt(document.getElementById('botCountSelect').value, 10);
+      const impCount = totalCount >= 8 ? 2 : 1;
+
+      state.running = true;
+      state.paused = false;
+      state.playerRole = chosenRole;
+      state.entities = [];
+      state.bodies = [];
+      state.completedTasks = new Set();
+      state.totalGoalTasks = totalCount >= 8 ? 7 : 6;
+      state.killCooldown = 12;
+      state.sabotageCooldown = 15;
+      state.sabotageTimer = 0;
+      state.emergencyCooldown = 10;
+      state.emergencyUsed = false;
+
+      // 역할 배정 배열 생성
+      const roles = [];
+      roles.push(chosenRole);
+      let remImp = chosenRole === 'imp' ? impCount - 1 : impCount;
+      for (let i = 1; i < totalCount; i++) {
+        if (remImp > 0) {
+          roles.push('imp');
+          remImp--;
+        } else {
+          roles.push('crew');
+        }
+      }
+      // AI 역할 무작위 섞기 (0번 플레이어 제외)
+      for (let i = roles.length - 1; i > 1; i--) {
+        const j = Math.floor(Math.random() * i) + 1;
+        const tmp = roles[i];
+        roles[i] = roles[j];
+        roles[j] = tmp;
+      }
+
+      // 플레이어 및 AI 학생 스폰 (중앙 복도 원형 배치)
+      for (let i = 0; i < totalCount; i++) {
+        const angle = (Math.PI * 2 * i) / totalCount;
+        const sx = 1200 + Math.cos(angle) * 110;
+        const sy = 850 + Math.sin(angle) * 90;
+        const style = STUDENT_STYLES[i % STUDENT_STYLES.length];
+        const targetTp = TASK_POINTS[Math.floor(Math.random() * TASK_POINTS.length)];
+
+        state.entities.push({
+          id: i,
+          isPlayer: i === 0,
+          name: i === 0 ? pName : style.name,
+          color: style.color,
+          role: roles[i],
+          x: sx,
+          y: sy,
+          vx: 0,
+          vy: 0,
+          alive: true,
+          facing: 1,
+          walkAnim: 0,
+          aiTarget: { x: targetTp.x, y: targetTp.y + 45 },
+          aiWaitTimer: Math.random() * 2,
+          aiKillCd: 14 + Math.random() * 6,
+          lastRoom: '중앙 복도'
+        });
+      }
+
+      // HUD 및 버튼 세팅
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('actionBar').classList.remove('hidden');
+
+      const badge = document.getElementById('hudRoleBadge');
+      if (state.playerRole === 'imp') {
+        badge.textContent = '🥷 시험지 도둑 (임포스터)';
+        badge.style.background = '#dc2626';
+        document.getElementById('btnKill').classList.remove('hidden');
+        document.getElementById('btnVent').classList.remove('hidden');
+        document.getElementById('btnSabotage').classList.remove('hidden');
+      } else {
+        badge.textContent = '🎓 모범생 (크루원)';
+        badge.style.background = '#0284c7';
+        document.getElementById('btnKill').classList.add('hidden');
+        document.getElementById('btnVent').classList.add('hidden');
+        document.getElementById('btnSabotage').classList.add('hidden');
+      }
+
+      updateHUD();
+      state.lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    document.getElementById('startGameBtn').onclick = initGame;
+    document.getElementById('restartBtn').onclick = () => {
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('lobbyOverlay').classList.remove('hidden');
+    };
+
+    // 키보드 입력 처리
+    window.addEventListener('keydown', (e) => {
+      state.keys[e.code] = true;
+      if (!state.running) return;
+      if (e.code === 'Escape') {
+        closeTaskModal();
+        return;
+      }
+      if (state.paused) return;
+      if (e.code === 'KeyE') handleUseAction();
+      if (e.code === 'KeyR') handleReportAction();
+      if (e.code === 'KeyQ' && state.playerRole === 'imp') handleKillAction();
+      if (e.code === 'KeyV' && state.playerRole === 'imp') handleVentAction();
+    });
+    window.addEventListener('keyup', (e) => {
+      state.keys[e.code] = false;
+    });
+
+    // 하단 버튼 클릭 연결
+    document.getElementById('btnUse').onclick = handleUseAction;
+    document.getElementById('btnReport').onclick = handleReportAction;
+    document.getElementById('btnKill').onclick = handleKillAction;
+    document.getElementById('btnVent').onclick = handleVentAction;
+    document.getElementById('btnSabotage').onclick = handleSabotageAction;
+    document.getElementById('closeTaskBtn').onclick = closeTaskModal;
+
+    function getPlayer() {
+      return state.entities[0];
+    }
+
+    // 미션 열기 / 긴급 소집 버튼 사용
+    function handleUseAction() {
+      const p = getPlayer();
+      if (!p || !p.alive || state.paused) return;
+
+      // 1. 긴급 소집 버튼 근처인지 확인
+      if (dist(p, EMERGENCY_BTN) < 75 && !state.emergencyUsed && state.emergencyCooldown <= 0) {
+        state.emergencyUsed = true;
+        startMeeting(`${p.name} 학생이 긴급 학급 회의를 소집했습니다!`);
+        return;
+      }
+
+      // 2. 비례식 미션 포인트 근처인지 확인
+      for (let i = 0; i < TASK_POINTS.length; i++) {
+        const tp = TASK_POINTS[i];
+        if (dist(p, tp) < 75 && !state.completedTasks.has(tp.id)) {
+          openTaskModal(tp);
+          return;
+        }
+      }
+    }
+
+    // 쓰러진 학생 신고
+    function handleReportAction() {
+      const p = getPlayer();
+      if (!p || !p.alive || state.paused) return;
+      for (let i = 0; i < state.bodies.length; i++) {
+        const b = state.bodies[i];
+        if (dist(p, b) < 95) {
+          startMeeting(`🚨 ${p.name} 학생이 ${b.room}에서 쓰러진 ${b.name} 학생을 발견했습니다!`);
+          return;
+        }
+      }
+    }
+
+    // 임포스터 기습 공격
+    function handleKillAction() {
+      const p = getPlayer();
+      if (!p || !p.alive || state.playerRole !== 'imp' || state.killCooldown > 0 || state.paused) return;
+
+      let nearest = null;
+      let minDist = 85;
+      for (let i = 1; i < state.entities.length; i++) {
+        const target = state.entities[i];
+        if (!target.alive || target.role === 'imp') continue;
+        const d = dist(p, target);
+        if (d < minDist) {
+          minDist = d;
+          nearest = target;
+        }
+      }
+      if (nearest) {
+        nearest.alive = false;
+        p.x = nearest.x;
+        p.y = nearest.y;
+        state.bodies.push({
+          name: nearest.name,
+          color: nearest.color,
+          x: nearest.x,
+          y: nearest.y,
+          room: getRoomName(nearest.x, nearest.y)
+        });
+        state.killCooldown = 18;
+        checkWinCondition();
+      }
+    }
+
+    // 임포스터 벤트 순간이동
+    function handleVentAction() {
+      const p = getPlayer();
+      if (!p || !p.alive || state.playerRole !== 'imp' || state.paused) return;
+      for (let i = 0; i < VENTS.length; i++) {
+        if (dist(p, VENTS[i]) < 65) {
+          const nextVent = VENTS[(i + 1) % VENTS.length];
+          p.x = nextVent.x;
+          p.y = nextVent.y;
+          return;
+        }
+      }
+    }
+
+    // 임포스터 정전 방해 공작
+    function handleSabotageAction() {
+      if (state.playerRole !== 'imp' || state.sabotageCooldown > 0 || state.paused) return;
+      state.sabotageTimer = 14;
+      state.sabotageCooldown = 28;
+    }
+  </script>
+  <script>
+    // 비례식 미션 모달 열기
+    function openTaskModal(tp) {
+      state.paused = true;
+      state.activeTaskPoint = tp;
+      state.activeTaskData = generateRatioProblem(tp.type);
+
+      document.getElementById('taskRoomTag').textContent = `📐 ${tp.room} - ${tp.title}`;
+      document.getElementById('taskPromptText').textContent = state.activeTaskData.prompt;
+      document.getElementById('taskFormulaText').textContent = state.activeTaskData.formula;
+      document.getElementById('taskHintText').textContent = `💡 힌트: ${state.activeTaskData.hint}`;
+      document.getElementById('taskFeedback').textContent = '';
+
+      const grid = document.getElementById('taskChoices');
+      grid.innerHTML = '';
+      state.activeTaskData.choices.forEach((val) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = val;
+        btn.onclick = () => submitTaskAnswer(val);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('taskOverlay').classList.remove('hidden');
+    }
+
+    function submitTaskAnswer(selectedVal) {
+      const fb = document.getElementById('taskFeedback');
+      if (selectedVal === state.activeTaskData.answer) {
+        fb.style.color = '#4ade80';
+        fb.textContent = '✅ 정답입니다! 학교 비례식 미션이 완료되었습니다!';
+        state.completedTasks.add(state.activeTaskPoint.id);
+        updateHUD();
+        setTimeout(() => {
+          closeTaskModal();
+          checkWinCondition();
+        }, 650);
+      } else {
+        fb.style.color = '#f87171';
+        fb.textContent = '❌ 틀렸습니다! 외항의 곱과 내항의 곱을 다시 비교해 보세요.';
+      }
+    }
+
+    function closeTaskModal() {
+      document.getElementById('taskOverlay').classList.add('hidden');
+      state.paused = false;
+      state.activeTaskPoint = null;
+    }
+
+    // 긴급 학급 회의 및 투표 시작
+    let meetingInterval = null;
+    function startMeeting(reasonText) {
+      state.paused = true;
+      state.bodies = []; // 회의 후 현장 정리
+      state.selectedSuspectId = null;
+      state.hasVoted = false;
+      state.votes = {};
+      state.meetingTimer = 35;
+
+      // 생존 학생들을 중앙 복도로 복귀
+      state.entities.forEach((ent, idx) => {
+        if (!ent.alive) return;
+        const ang = (Math.PI * 2 * idx) / state.entities.length;
+        ent.x = 1200 + Math.cos(ang) * 110;
+        ent.y = 850 + Math.sin(ang) * 90;
+      });
+
+      document.getElementById('meetingTitle').textContent = '🚨 긴급 학급 회의!';
+      document.getElementById('meetingSub').textContent = reasonText;
+      document.getElementById('meetingTimerText').textContent = state.meetingTimer;
+      document.getElementById('voteConfirmBtn').disabled = true;
+      document.getElementById('voteSkipBtn').disabled = false;
+
+      const chatBox = document.getElementById('chatBox');
+      chatBox.innerHTML = `<div class="chat-msg" style="color:#facc15;"><strong>[학급 알림]</strong> ${reasonText}</div>`;
+
+      renderSuspectList();
+      document.getElementById('meetingOverlay').classList.remove('hidden');
+
+      // AI 학생들의 자동 알리바이 및 추리 채팅 생성
+      const aliveBots = state.entities.filter(e => !e.isPlayer && e.alive);
+      aliveBots.forEach((bot, idx) => {
+        setTimeout(() => {
+          if (!state.paused) return;
+          const others = state.entities.filter(e => e.alive && e.id !== bot.id);
+          const pick = others[Math.floor(Math.random() * others.length)];
+          const lines = [
+            `저는 방금 ${bot.lastRoom}에서 비례식 문제를 풀고 있었어요!`,
+            `${pick ? pick.name : '누군가'} 학생이 복도에서 너무 수상하게 뛰어다니던데요?`,
+            `이번 시험지 도둑은 비례식도 못 풀고 벤트만 타는 게 분명해요!`,
+            `확실한 증거가 없으면 스킵하는 게 좋을 것 같아요.`
+          ];
+          addChatMessage(bot.name, bot.color, lines[idx % lines.length]);
+        }, 1800 + idx * 2400);
+      });
+
+      clearInterval(meetingInterval);
+      meetingInterval = setInterval(() => {
+        state.meetingTimer--;
+        document.getElementById('meetingTimerText').textContent = Math.max(0, state.meetingTimer);
+        if (state.meetingTimer <= 0) {
+          finishVoting();
+        }
+      }, 1000);
+    }
+
+    function addChatMessage(sender, color, text) {
+      const chatBox = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = `<strong style="color:${color};">${sender}:</strong> ${text}`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('chatSendBtn').onclick = () => {
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      const p = getPlayer();
+      if (!txt || !p.alive) return;
+      addChatMessage(p.name, p.color, txt);
+      inp.value = '';
+    };
+
+    function renderSuspectList() {
+      const list = document.getElementById('suspectList');
+      list.innerHTML = '';
+      state.entities.forEach((ent) => {
+        const item = document.createElement('div');
+        item.className = 'suspect-item' + (ent.alive ? '' : ' dead') + (state.selectedSuspectId === ent.id ? ' selected' : '');
+        item.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:16px;height:16px;border-radius:50%;background:${ent.color};display:inline-block;"></span>
+            <strong>${ent.name}${ent.isPlayer ? ' (나)' : ''}</strong>
+          </div>
+          <span style="font-size:11px;color:#94a3b8;">${ent.alive ? '생존' : '탈락'}</span>
+        `;
+        if (ent.alive && getPlayer().alive && !state.hasVoted) {
+          item.onclick = () => {
+            state.selectedSuspectId = ent.id;
+            document.getElementById('voteConfirmBtn').disabled = false;
+            renderSuspectList();
+          };
+        }
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById('voteConfirmBtn').onclick = () => {
+      if (state.hasVoted || state.selectedSuspectId === null) return;
+      state.hasVoted = true;
+      state.votes[state.selectedSuspectId] = (state.votes[state.selectedSuspectId] || 0) + 1;
+      addChatMessage('시스템', '#38bdf8', `${getPlayer().name}님이 투표를 완료했습니다.`);
+      castBotVotesAndFinish();
+    };
+
+    document.getElementById('voteSkipBtn').onclick = () => {
+      if (state.hasVoted) return;
+      state.hasVoted = true;
+      state.votes['skip'] = (state.votes['skip'] || 0) + 1;
+      addChatMessage('시스템', '#38bdf8', `${getPlayer().name}님이 기권했습니다.`);
+      castBotVotesAndFinish();
+    };
+
+    function castBotVotesAndFinish() {
+      document.getElementById('voteConfirmBtn').disabled = true;
+      document.getElementById('voteSkipBtn').disabled = true;
+      const aliveTargets = state.entities.filter(e => e.alive);
+      state.entities.forEach((bot) => {
+        if (bot.isPlayer || !bot.alive) return;
+        if (Math.random() < 0.3) {
+          state.votes['skip'] = (state.votes['skip'] || 0) + 1;
+        } else {
+          const pick = aliveTargets[Math.floor(Math.random() * aliveTargets.length)];
+          state.votes[pick.id] = (state.votes[pick.id] || 0) + 1;
+        }
+      });
+      setTimeout(finishVoting, 1200);
+    }
+
+    function finishVoting() {
+      clearInterval(meetingInterval);
+      let topKey = 'skip';
+      let topCount = 0;
+      let tie = false;
+
+      Object.keys(state.votes).forEach((k) => {
+        if (state.votes[k] > topCount) {
+          topCount = state.votes[k];
+          topKey = k;
+          tie = false;
+        } else if (state.votes[k] === topCount && topCount > 0) {
+          tie = true;
+        }
+      });
+
+      if (tie || topKey === 'skip' || topCount === 0) {
+        addChatMessage('투표 결과', '#facc15', '동률이거나 기권이 많아 아무도 퇴학당하지 않았습니다.');
+      } else {
+        const ejected = state.entities.find(e => String(e.id) === String(topKey));
+        if (ejected) {
+          ejected.alive = false;
+          const roleName = ejected.role === 'imp' ? '시험지 도둑(임포스터)' : '선량한 모범생';
+          addChatMessage('투표 결과', '#f87171', `🚨 ${ejected.name} 학생이 퇴학당했습니다! 정체는 [${roleName}]였습니다.`);
+        }
+      }
+
+      setTimeout(() => {
+        document.getElementById('meetingOverlay').classList.add('hidden');
+        state.paused = false;
+        updateHUD();
+        checkWinCondition();
+      }, 2400);
+    }
+
+    // 승리 조건 판정
+    function checkWinCondition() {
+      if (!state.running) return;
+      const aliveCrew = state.entities.filter(e => e.alive && e.role === 'crew').length;
+      const aliveImp = state.entities.filter(e => e.alive && e.role === 'imp').length;
+
+      if (state.completedTasks.size >= state.totalGoalTasks) {
+        endGame('🎓 모범생 팀 승리!', '학교의 모든 비례식·비례배분 과제를 완벽하게 해결했습니다!');
+      } else if (aliveImp === 0) {
+        endGame('🎓 모범생 팀 승리!', '모든 시험지 도둑(임포스터)을 투표로 찾아내어 퇴학시켰습니다!');
+      } else if (aliveImp >= aliveCrew) {
+        endGame('🥷 시험지 도둑 팀 승리!', '모범생 수가 도둑 수 이하로 줄어들어 학교가 장악되었습니다!');
+      }
+    }
+
+    function endGame(title, reason) {
+      state.running = false;
+      state.paused = true;
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('actionBar').classList.add('hidden');
+      document.getElementById('taskOverlay').classList.add('hidden');
+      document.getElementById('meetingOverlay').classList.add('hidden');
+
+      document.getElementById('endEmoji').textContent = title.includes('모범생') ? '🏆' : '😈';
+      document.getElementById('endTitle').textContent = title;
+      document.getElementById('endReason').textContent = reason;
+
+      const impNames = state.entities.filter(e => e.role === 'imp').map(e => e.name).join(', ');
+      document.getElementById('endRoleReveal').innerHTML = `<strong>이번 판 시험지 도둑 정체:</strong> <span style="color:#f87171;font-weight:bold;">${impNames}</span><br>완료한 비례식 미션: ${state.completedTasks.size} / ${state.totalGoalTasks}개`;
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+
+    // HUD 및 액션 버튼 활성화 업데이트
+    function updateHUD() {
+      const p = getPlayer();
+  <script>
+    // 비례식 미션 모달 열기
+    function openTaskModal(tp) {
+      state.paused = true;
+      state.activeTaskPoint = tp;
+      state.activeTaskData = generateRatioProblem(tp.type);
+
+      document.getElementById('taskRoomTag').textContent = `📐 ${tp.room} - ${tp.title}`;
+      document.getElementById('taskPromptText').textContent = state.activeTaskData.prompt;
+      document.getElementById('taskFormulaText').textContent = state.activeTaskData.formula;
+      document.getElementById('taskHintText').textContent = `💡 힌트: ${state.activeTaskData.hint}`;
+      document.getElementById('taskFeedback').textContent = '';
+
+      const grid = document.getElementById('taskChoices');
+      grid.innerHTML = '';
+      state.activeTaskData.choices.forEach((val) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = val;
+        btn.onclick = () => submitTaskAnswer(val);
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('taskOverlay').classList.remove('hidden');
+    }
+
+    function submitTaskAnswer(selectedVal) {
+      const fb = document.getElementById('taskFeedback');
+      if (selectedVal === state.activeTaskData.answer) {
+        fb.style.color = '#4ade80';
+        fb.textContent = '✅ 정답입니다! 학교 비례식 미션이 완료되었습니다!';
+        state.completedTasks.add(state.activeTaskPoint.id);
+        updateHUD();
+        setTimeout(() => {
+          closeTaskModal();
+          checkWinCondition();
+        }, 650);
+      } else {
+        fb.style.color = '#f87171';
+        fb.textContent = '❌ 틀렸습니다! 외항의 곱과 내항의 곱을 다시 비교해 보세요.';
+      }
+    }
+
+    function closeTaskModal() {
+      document.getElementById('taskOverlay').classList.add('hidden');
+      state.paused = false;
+      state.activeTaskPoint = null;
+    }
+
+    // 긴급 학급 회의 및 투표 시작
+    let meetingInterval = null;
+    function startMeeting(reasonText) {
+      state.paused = true;
+      state.bodies = []; // 회의 후 현장 정리
+      state.selectedSuspectId = null;
+      state.hasVoted = false;
+      state.votes = {};
+      state.meetingTimer = 35;
+
+      // 생존 학생들을 중앙 복도로 복귀
+      state.entities.forEach((ent, idx) => {
+        if (!ent.alive) return;
+        const ang = (Math.PI * 2 * idx) / state.entities.length;
+        ent.x = 1200 + Math.cos(ang) * 110;
+        ent.y = 850 + Math.sin(ang) * 90;
+      });
+
+      document.getElementById('meetingTitle').textContent = '🚨 긴급 학급 회의!';
+      document.getElementById('meetingSub').textContent = reasonText;
+      document.getElementById('meetingTimerText').textContent = state.meetingTimer;
+      document.getElementById('voteConfirmBtn').disabled = true;
+      document.getElementById('voteSkipBtn').disabled = false;
+
+      const chatBox = document.getElementById('chatBox');
+      chatBox.innerHTML = `<div class="chat-msg" style="color:#facc15;"><strong>[학급 알림]</strong> ${reasonText}</div>`;
+
+      renderSuspectList();
+      document.getElementById('meetingOverlay').classList.remove('hidden');
+
+      // AI 학생들의 자동 알리바이 및 추리 채팅 생성
+      const aliveBots = state.entities.filter(e => !e.isPlayer && e.alive);
+      aliveBots.forEach((bot, idx) => {
+        setTimeout(() => {
+          if (!state.paused) return;
+          const others = state.entities.filter(e => e.alive && e.id !== bot.id);
+          const pick = others[Math.floor(Math.random() * others.length)];
+          const lines = [
+            `저는 방금 ${bot.lastRoom}에서 비례식 문제를 풀고 있었어요!`,
+            `${pick ? pick.name : '누군가'} 학생이 복도에서 너무 수상하게 뛰어다니던데요?`,
+            `이번 시험지 도둑은 비례식도 못 풀고 벤트만 타는 게 분명해요!`,
+            `확실한 증거가 없으면 스킵하는 게 좋을 것 같아요.`
+          ];
+          addChatMessage(bot.name, bot.color, lines[idx % lines.length]);
+        }, 1800 + idx * 2400);
+      });
+
+      clearInterval(meetingInterval);
+      meetingInterval = setInterval(() => {
+        state.meetingTimer--;
+        document.getElementById('meetingTimerText').textContent = Math.max(0, state.meetingTimer);
+        if (state.meetingTimer <= 0) {
+          finishVoting();
+        }
+      }, 1000);
+    }
+
+    function addChatMessage(sender, color, text) {
+      const chatBox = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = `<strong style="color:${color};">${sender}:</strong> ${text}`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('chatSendBtn').onclick = () => {
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      const p = getPlayer();
+      if (!txt || !p.alive) return;
+      addChatMessage(p.name, p.color, txt);
+      inp.value = '';
+    };
+
+    function renderSuspectList() {
+      const list = document.getElementById('suspectList');
+      list.innerHTML = '';
+      state.entities.forEach((ent) => {
+        const item = document.createElement('div');
+        item.className = 'suspect-item' + (ent.alive ? '' : ' dead') + (state.selectedSuspectId === ent.id ? ' selected' : '');
+        item.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:16px;height:16px;border-radius:50%;background:${ent.color};display:inline-block;"></span>
+            <strong>${ent.name}${ent.isPlayer ? ' (나)' : ''}</strong>
+          </div>
+          <span style="font-size:11px;color:#94a3b8;">${ent.alive ? '생존' : '탈락'}</span>
+        `;
+        if (ent.alive && getPlayer().alive && !state.hasVoted) {
+          item.onclick = () => {
+            state.selectedSuspectId = ent.id;
+            document.getElementById('voteConfirmBtn').disabled = false;
+            renderSuspectList();
+          };
+        }
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById('voteConfirmBtn').onclick = () => {
+      if (state.hasVoted || state.selectedSuspectId === null) return;
+      state.hasVoted = true;
+      state.votes[state.selectedSuspectId] = (state.votes[state.selectedSuspectId] || 0) + 1;
+      addChatMessage('시스템', '#38bdf8', `${getPlayer().name}님이 투표를 완료했습니다.`);
+      castBotVotesAndFinish();
+    };
+
+    document.getElementById('voteSkipBtn').onclick = () => {
+      if (state.hasVoted) return;
+      state.hasVoted = true;
+      state.votes['skip'] = (state.votes['skip'] || 0) + 1;
+      addChatMessage('시스템', '#38bdf8', `${getPlayer().name}님이 기권했습니다.`);
+      castBotVotesAndFinish();
+    };
+
+    function castBotVotesAndFinish() {
+      document.getElementById('voteConfirmBtn').disabled = true;
+      document.getElementById('voteSkipBtn').disabled = true;
+      const aliveTargets = state.entities.filter(e => e.alive);
+      state.entities.forEach((bot) => {
+        if (bot.isPlayer || !bot.alive) return;
+        if (Math.random() < 0.3) {
+          state.votes['skip'] = (state.votes['skip'] || 0) + 1;
+        } else {
+          const pick = aliveTargets[Math.floor(Math.random() * aliveTargets.length)];
+          state.votes[pick.id] = (state.votes[pick.id] || 0) + 1;
+        }
+      });
+      setTimeout(finishVoting, 1200);
+    }
+
+    function finishVoting() {
+      clearInterval(meetingInterval);
+      let topKey = 'skip';
+      let topCount = 0;
+      let tie = false;
+
+      Object.keys(state.votes).forEach((k) => {
+        if (state.votes[k] > topCount) {
+          topCount = state.votes[k];
+          topKey = k;
+          tie = false;
+        } else if (state.votes[k] === topCount && topCount > 0) {
+          tie = true;
+        }
+      });
+
+      if (tie || topKey === 'skip' || topCount === 0) {
+        addChatMessage('투표 결과', '#facc15', '동률이거나 기권이 많아 아무도 퇴학당하지 않았습니다.');
+      } else {
+        const ejected = state.entities.find(e => String(e.id) === String(topKey));
+        if (ejected) {
+          ejected.alive = false;
+          const roleName = ejected.role === 'imp' ? '시험지 도둑(임포스터)' : '선량한 모범생';
+          addChatMessage('투표 결과', '#f87171', `🚨 ${ejected.name} 학생이 퇴학당했습니다! 정체는 [${roleName}]였습니다.`);
+        }
+      }
+
+      setTimeout(() => {
+        document.getElementById('meetingOverlay').classList.add('hidden');
+        state.paused = false;
+        updateHUD();
+        checkWinCondition();
+      }, 2400);
+    }
+
+    // 승리 조건 판정
+    function checkWinCondition() {
+      if (!state.running) return;
+      const aliveCrew = state.entities.filter(e => e.alive && e.role === 'crew').length;
+      const aliveImp = state.entities.filter(e => e.alive && e.role === 'imp').length;
+
+      if (state.completedTasks.size >= state.totalGoalTasks) {
+        endGame('🎓 모범생 팀 승리!', '학교의 모든 비례식·비례배분 과제를 완벽하게 해결했습니다!');
+      } else if (aliveImp === 0) {
+        endGame('🎓 모범생 팀 승리!', '모든 시험지 도둑(임포스터)을 투표로 찾아내어 퇴학시켰습니다!');
+      } else if (aliveImp >= aliveCrew) {
+        endGame('🥷 시험지 도둑 팀 승리!', '모범생 수가 도둑 수 이하로 줄어들어 학교가 장악되었습니다!');
+      }
+    }
+
+    function endGame(title, reason) {
+      state.running = false;
+      state.paused = true;
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('actionBar').classList.add('hidden');
+      document.getElementById('taskOverlay').classList.add('hidden');
+      document.getElementById('meetingOverlay').classList.add('hidden');
+
+      document.getElementById('endEmoji').textContent = title.includes('모범생') ? '🏆' : '😈';
+      document.getElementById('endTitle').textContent = title;
+      document.getElementById('endReason').textContent = reason;
+
+      const impNames = state.entities.filter(e => e.role === 'imp').map(e => e.name).join(', ');
+      document.getElementById('endRoleReveal').innerHTML = `<strong>이번 판 시험지 도둑 정체:</strong> <span style="color:#f87171;font-weight:bold;">${impNames}</span><br>완료한 비례식 미션: ${state.completedTasks.size} / ${state.totalGoalTasks}개`;
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+
+    // HUD 및 액션 버튼 활성화 업데이트
+    function updateHUD() {
+      const p = getPlayer();
