@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>비례식 학교 - 비밀의 미션</title>
+  <title>비례식 학교 - 6학년 수학 추리 게임</title>
   <style>
     * {
       box-sizing: border-box;
@@ -41,8 +41,8 @@
       background: rgba(15, 24, 42, 0.96);
       border: 1px solid #263859;
       border-radius: 22px;
-      padding: 32px 28px;
-      width: 480px;
+      padding: 28px 26px;
+      width: 500px;
       max-width: 100%;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
     }
@@ -58,10 +58,10 @@
       text-align: center;
       color: #94a3b8;
       font-size: 14px;
-      margin: 0 0 24px;
+      margin: 0 0 22px;
     }
     .form-row {
-      margin-bottom: 16px;
+      margin-bottom: 15px;
     }
     .form-row label {
       display: block;
@@ -72,7 +72,7 @@
     }
     .input-box {
       width: 100%;
-      padding: 13px 15px;
+      padding: 12px 14px;
       border-radius: 12px;
       border: 1px solid #334155;
       background: #091120;
@@ -85,7 +85,7 @@
       border-color: #38bdf8;
     }
     .btn {
-      padding: 13px 18px;
+      padding: 12px 16px;
       border: none;
       border-radius: 12px;
       font-size: 15px;
@@ -95,6 +95,10 @@
     }
     .btn:active {
       transform: scale(0.98);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
     .btn-primary {
       width: 100%;
@@ -120,28 +124,44 @@
       background: #dc2626;
       color: #fff;
     }
-    .btn-success {
-      background: #16a34a;
-      color: #fff;
-    }
     .player-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin: 14px 0;
-      max-height: 210px;
+      margin: 12px 0;
+      max-height: 230px;
       overflow-y: auto;
     }
     .player-chip {
       background: #091120;
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-size: 13px;
       font-weight: bold;
+    }
+    .player-chip.imp-selected {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.16);
+    }
+    .imp-toggle-btn {
+      margin-left: auto;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .imp-toggle-btn.active {
+      background: #dc2626;
+      border-color: #f87171;
+      color: #fff;
     }
     #hud {
       position: fixed;
@@ -217,10 +237,11 @@
       margin: 14px 0;
     }
     .math-q {
-      font-size: 24px;
+      font-size: 23px;
       font-weight: 900;
       color: #facc15;
       margin: 10px 0;
+      line-height: 1.4;
     }
     .choice-grid {
       display: grid;
@@ -301,7 +322,6 @@
 <body>
   <canvas id="gameCanvas"></canvas>
 
-  <!-- 인게임 상단 HUD -->
   <div id="hud" class="hidden">
     <div class="hud-panel">
       <div style="display:flex;align-items:center;gap:10px;">
@@ -309,7 +329,7 @@
         <strong id="hudRoomName" style="font-size:15px;">중앙 복도</strong>
       </div>
       <div style="font-size:12px;color:#94a3b8;margin-top:6px;">
-        학교 비례식 미션 달성도: <span id="hudTaskText" style="color:#4ade80;font-weight:bold;">0 / 6</span>
+        6학년 수학 미션 달성도: <span id="hudTaskText" style="color:#4ade80;font-weight:bold;">0 / 6</span>
       </div>
       <div class="progress-wrap"><div id="hudTaskBar" class="progress-fill"></div></div>
       <div id="hudSabotageAlert" style="font-size:12px;color:#f87171;font-weight:bold;margin-top:6px;"></div>
@@ -322,7 +342,6 @@
     </div>
   </div>
 
-  <!-- 하단 액션 버튼 바 -->
   <div id="actionBar" class="hidden">
     <button id="btnSabotage" class="act-btn hidden" style="border-color:#f97316;">
       <span class="ico">⚡</span><span>정전 방해</span><span id="cdSabotage" style="font-size:10px;color:#fb923c;">준비됨</span>
@@ -341,11 +360,10 @@
     </button>
   </div>
 
-  <!-- 첫 시작 로비 화면 -->
   <div id="lobbyOverlay" class="overlay">
     <div class="card">
       <h1 class="title-logo">비례식 학교</h1>
-      <p class="subtitle">비밀의 미션</p>
+      <p class="subtitle">초등학교 6학년 수학 비밀 미션</p>
       <div class="form-row">
         <label>닉네임</label>
         <input id="nickInput" class="input-box" type="text" placeholder="이름을 입력하세요" maxlength="10" />
@@ -361,28 +379,44 @@
         <button id="createRoomBtn" class="btn btn-dark">👑 교사용 (방 만들기)</button>
       </div>
       <p style="text-align:center;font-size:11px;color:#64748b;margin:18px 0 0;">
-        🌐 온라인 모드 — 친구들과 각자 기기로 함께 플레이할 수 있어요 · 버전 1.0
+        🌐 온라인 모드 — 최소 4명 이상 모여야 수업(게임)을 시작할 수 있어요
       </p>
     </div>
   </div>
+  <!-- 교사용 비밀번호 인증 전용 팝업 -->
+  <div id="teacherPwOverlay" class="overlay hidden">
+    <div class="card" style="width:400px;">
+      <h3 style="margin:0 0 8px;text-align:center;color:#facc15;">🔒 교사용 방 생성 인증</h3>
+      <p style="margin:0 0 14px;text-align:center;font-size:13px;color:#94a3b8;">관리자 전용 비밀번호를 입력해야 방을 개설할 수 있습니다.</p>
+      <input id="teacherPwInput" class="input-box" type="password" placeholder="비밀번호를 입력하세요" style="margin-bottom:8px;" />
+      <div id="teacherPwMsg" style="font-size:12px;color:#f87171;text-align:center;min-height:18px;margin-bottom:8px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="teacherPwCancel" class="btn btn-dark">취소</button>
+        <button id="teacherPwConfirm" class="btn btn-primary" style="margin:0;padding:12px;">확인 및 방 생성</button>
+      </div>
+    </div>
+  </div>
 
-  <!-- 방 만들기 후 친구들 모이는 대기실 -->
+  <!-- 대기실 모달 (교사 전용 임포스터 지정 & 최소 4명 확인) -->
   <div id="waitingOverlay" class="overlay hidden">
-    <div class="card">
+    <div class="card" style="width:520px;">
       <div style="text-align:center;">
         <div style="font-size:12px;color:#94a3b8;">친구들에게 아래 4자리 방 번호를 알려주세요!</div>
-        <div id="displayRoomCode" style="font-size:40px;font-weight:900;color:#facc15;letter-spacing:6px;margin:6px 0;">0000</div>
+        <div id="displayRoomCode" style="font-size:40px;font-weight:900;color:#facc15;letter-spacing:6px;margin:4px 0;">0000</div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
-        <strong style="font-size:13px;color:#38bdf8;">참가 중인 학생 목록 (<span id="waitCount">1</span>명)</strong>
-        <span style="font-size:11px;color:#94a3b8;">역할은 시작 시 비공개 랜덤 배정</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+        <strong style="font-size:13px;color:#38bdf8;">참가 중인 학생 (<span id="waitCount">1</span> / 10명)</strong>
+        <span id="minPlayerBadge" style="font-size:11px;color:#f87171;font-weight:bold;">최소 4명 필요</span>
       </div>
       <div id="waitPlayerList" class="player-grid"></div>
-      <div id="hostControlBox" class="hidden" style="margin-top:10px;">
-        <button id="hostStartBtn" class="btn btn-primary">🔔 수업 시작하기 (랜덤 역할 배정)</button>
+      <div id="hostControlBox" class="hidden" style="margin-top:8px;">
+        <div id="impAssignGuide" style="font-size:11px;color:#cbd5e1;background:#091120;padding:8px 10px;border-radius:8px;margin-bottom:8px;border:1px solid #334155;">
+          🥷 <strong>교사 권한:</strong> 각 학생 옆 <b>[도둑 지정]</b> 버튼을 눌러 임포스터를 직접 고르거나, 아무도 선택하지 않으면 <b>완전 랜덤</b>으로 배정됩니다!
+        </div>
+        <button id="hostStartBtn" class="btn btn-primary" disabled>🔔 수업 시작하기 (최소 4명 필요)</button>
       </div>
       <div id="guestWaitText" class="hidden" style="text-align:center;font-size:13px;color:#94a3b8;padding:12px;">
-        방장(선생님)이 수업을 시작할 때까지 기다려 주세요...
+        선생님(방장)이 수업을 시작할 때까지 기다려 주세요... (최소 4명)
       </div>
       <button id="leaveRoomBtn" class="btn btn-dark" style="width:100%;margin-top:8px;">나가기</button>
     </div>
@@ -393,14 +427,15 @@
     <div class="card">
       <h2 style="margin:0 0 12px;color:#38bdf8;text-align:center;">📖 비례식 학교 게임 방법</h2>
       <div style="font-size:13px;color:#cbd5e1;line-height:1.7;background:#091120;padding:16px;border-radius:12px;">
-        <p style="margin:0 0 8px;"><strong>1. 방 만들기 & 참가:</strong> 한 명이 <b>[교사용 (방 만들기)]</b>를 눌러 4자리 방 번호를 만들고, 친구들은 방 번호를 입력해 입장합니다.</p>
-        <p style="margin:0 0 8px;"><strong>2. 비밀 역할 배정:</strong> 시작하면 각자 화면에만 <b>모범생(크루원)</b> 또는 <b>시험지 도둑(임포스터)</b>이 비공개로 표시됩니다.</p>
-        <p style="margin:0 0 8px;"><strong>3. 모범생 목표:</strong> 교실 곳곳의 비례식 미션(<b>E키</b>)을 모두 풀거나, 긴급 회의에서 도둑을 투표로 찾아내세요.</p>
+        <p style="margin:0 0 8px;"><strong>1. 입장 조건:</strong> 최소 <b>4명 이상</b> 모여야 수업을 시작할 수 있습니다.</p>
+        <p style="margin:0 0 8px;"><strong>2. 학교 구역 & 지도:</strong> 도서관, 방송실, 급식실, 서버실, 과학실, 수학탐구실, 보건실, 1-1교실이 있으며 오른쪽 위 <b>미니맵(지도)</b>으로 내 위치를 확인할 수 있습니다.</p>
+        <p style="margin:0 0 8px;"><strong>3. 모범생 목표:</strong> 교실 곳곳의 <b>초6 수학 미션(E키)</b>을 모두 해결하거나, 긴급 회의에서 시험지 도둑을 투표로 찾아내세요.</p>
         <p style="margin:0;"><strong>4. 시험지 도둑 목표:</strong> 벤트(<b>V키</b>)와 정전 방해를 이용해 모범생들을 기습(<b>Q키</b>)하세요!</p>
       </div>
       <button id="closeHowToBtn" class="btn btn-primary" style="margin-top:14px;">확인</button>
     </div>
   </div>
+
   <!-- 역할 비공개 공개 연출 모달 -->
   <div id="roleRevealOverlay" class="overlay hidden">
     <div class="card" style="text-align:center;">
@@ -413,15 +448,15 @@
     </div>
   </div>
 
-  <!-- 비례식 미션 모달 -->
+  <!-- 초6 수학 미션 모달 -->
   <div id="taskOverlay" class="overlay hidden">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span id="taskRoomTag" style="font-size:12px;font-weight:bold;color:#38bdf8;">📐 수학실 비례식 과제</span>
+        <span id="taskRoomTag" style="font-size:12px;font-weight:bold;color:#38bdf8;">📐 6학년 수학 미션</span>
         <button id="closeTaskBtn" class="btn btn-dark" style="padding:6px 12px;font-size:12px;">닫기 [ESC]</button>
       </div>
       <div class="math-box">
-        <div id="taskPromptText" style="font-size:14px;color:#cbd5e1;">다음 비례식이 성립하도록 □ 안에 알맞은 수를 고르세요.</div>
+        <div id="taskPromptText" style="font-size:14px;color:#cbd5e1;">다음 문제를 읽고 알맞은 답을 고르세요.</div>
         <div id="taskFormulaText" class="math-q">3 : 5 = 12 : □</div>
         <div id="taskHintText" style="font-size:12px;color:#94a3b8;">힌트: 외항의 곱과 내항의 곱은 같습니다.</div>
       </div>
@@ -463,108 +498,87 @@
       <button id="restartBtn" class="btn btn-primary">🔄 로비로 돌아가기</button>
     </div>
   </div>
-  <script>
-    const sbHost = new Array("jvlafadazjuxnrrqdvjn", "supabase", "co").join(".");
-    const SB_URL = new Array("https:", "", sbHost, "rest", "v1", "ipstj_rooms").join("/");
-    const SB_KEY = "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
-
-    async function sbFetch(query = '', method = 'GET', body = null, prefer = 'return=representation') {
-      const headers = {
-        'apikey': SB_KEY,
-        'Authorization': 'Bearer ' + SB_KEY,
-        'Content-Type': 'application/json',
-        'Prefer': prefer
-      };
-      const opt = { method, headers };
-      if (body) opt.body = JSON.stringify(body);
-      const res = await fetch(SB_URL + query, opt);
-      if (!res.ok) throw new Error('SB Error');
-      return method === 'GET' || prefer === 'return=representation' ? await res.json() : true;
-    }
-
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    const MAP_W = 2400;
-    const MAP_H = 1700;
-
-    const ROOMS = new Array(
-      { id: 'class1', name: '1-1 교실 (기초 비례식)', x: 140, y: 140, w: 540, h: 420, floor: '#1e293b', border: '#38bdf8' },
-      { id: 'mathlab', name: '수학 탐구실 (비례배분)', x: 930, y: 120, w: 540, h: 400, floor: '#1e1b4b', border: '#818cf8' },
-      { id: 'science', name: '과학 실험실 (농도·속력비)', x: 1720, y: 140, w: 540, h: 420, floor: '#064e3b', border: '#34d399' },
-      { id: 'hallway', name: '중앙 복도 & 긴급 소집실', x: 140, y: 660, w: 2120, h: 380, floor: '#172033', border: '#475569' },
-      { id: 'cafeteria', name: '급식실 (레시피 비율)', x: 140, y: 1140, w: 620, h: 420, floor: '#3f2e1d', border: '#fbbf24' },
-      { id: 'library', name: '도서관 (축척·지도 비례)', x: 920, y: 1140, w: 560, h: 420, floor: '#2e1065', border: '#c084fc' },
-      { id: 'infirmary', name: '보건실 & 교무실', x: 1640, y: 1140, w: 620, h: 420, floor: '#3b0712', border: '#fb7185' }
-    );
-
     const WALLS = new Array(
-      { x: 100, y: 100, w: 2200, h: 40 },
-      { x: 100, y: 1560, w: 2200, h: 40 },
-      { x: 100, y: 100, w: 40, h: 1500 },
-      { x: 2260, y: 100, w: 40, h: 1500 },
-      { x: 140, y: 560, w: 200, h: 100 },
-      { x: 500, y: 560, w: 620, h: 100 },
-      { x: 1280, y: 560, w: 620, h: 100 },
-      { x: 2060, y: 560, w: 200, h: 100 },
-      { x: 680, y: 140, w: 250, h: 420 },
-      { x: 1470, y: 140, w: 250, h: 420 },
-      { x: 140, y: 1040, w: 240, h: 100 },
-      { x: 540, y: 1040, w: 580, h: 100 },
-      { x: 1280, y: 1040, w: 560, h: 100 },
-      { x: 2000, y: 1040, w: 260, h: 100 },
-      { x: 760, y: 1140, w: 160, h: 420 },
-      { x: 1480, y: 1140, w: 160, h: 420 },
-      { x: 260, y: 240, w: 120, h: 60 },
-      { x: 460, y: 240, w: 120, h: 60 },
-      { x: 1080, y: 240, w: 240, h: 70 },
-      { x: 1860, y: 250, w: 240, h: 70 },
-      { x: 300, y: 1300, w: 260, h: 70 },
-      { x: 1080, y: 1310, w: 240, h: 70 },
-      { x: 1820, y: 1300, w: 240, h: 70 }
+      // 외곽 테두리 벽
+      { x: 100, y: 100, w: 2600, h: 40 },
+      { x: 100, y: 1640, w: 2600, h: 40 },
+      { x: 100, y: 100, w: 40, h: 1580 },
+      { x: 2660, y: 100, w: 40, h: 1580 },
+
+      // 상단 4개 교실과 중앙 복도 사이 가로 벽 (각 방마다 160px 출입문 개방)
+      { x: 140, y: 560, w: 180, h: 100 },
+      { x: 480, y: 560, w: 500, h: 100 },
+      { x: 1140, y: 560, w: 500, h: 100 },
+      { x: 1800, y: 560, w: 500, h: 100 },
+      { x: 2460, y: 560, w: 200, h: 100 },
+
+      // 상단 4개 교실 사이 세로 칸막이 벽
+      { x: 660, y: 140, w: 140, h: 420 },
+      { x: 1320, y: 140, w: 140, h: 420 },
+      { x: 1980, y: 140, w: 140, h: 420 },
+
+      // 중앙 복도와 하단 4개 교실 사이 가로 벽 (각 방마다 160px 출입문 개방)
+      { x: 140, y: 1060, w: 190, h: 100 },
+      { x: 490, y: 1060, w: 520, h: 100 },
+      { x: 1170, y: 1060, w: 500, h: 100 },
+      { x: 1830, y: 1060, w: 490, h: 100 },
+      { x: 2480, y: 1060, w: 180, h: 100 },
+
+      // 하단 4개 교실 사이 세로 칸막이 벽
+      { x: 680, y: 1160, w: 140, h: 480 },
+      { x: 1360, y: 1160, w: 140, h: 480 },
+      { x: 2000, y: 1160, w: 140, h: 480 },
+
+      // 교실 내부 책상·서버랙·실험대 소품 장애물
+      { x: 280, y: 260, w: 220, h: 65 },
+      { x: 940, y: 260, w: 220, h: 65 },
+      { x: 1600, y: 260, w: 220, h: 65 },
+      { x: 2270, y: 260, w: 220, h: 65 },
+      { x: 290, y: 1350, w: 240, h: 70 },
+      { x: 970, y: 1350, w: 240, h: 70 },
+      { x: 1630, y: 1350, w: 240, h: 70 },
+      { x: 2280, y: 1350, w: 240, h: 70 }
     );
 
     const VENTS = new Array(
-      { id: 0, x: 200, y: 490 },
-      { id: 1, x: 1400, y: 190 },
-      { id: 2, x: 2190, y: 490 },
-      { id: 3, x: 2180, y: 1490 },
-      { id: 4, x: 1000, y: 1490 },
-      { id: 5, x: 210, y: 1490 }
+      { id: 0, x: 200, y: 500 },
+      { id: 1, x: 1250, y: 200 },
+      { id: 2, x: 1910, y: 500 },
+      { id: 3, x: 2590, y: 200 },
+      { id: 4, x: 2590, y: 1570 },
+      { id: 5, x: 1930, y: 1570 },
+      { id: 6, x: 890, y: 1570 },
+      { id: 7, x: 210, y: 1570 }
     );
 
-    const EMERGENCY_BTN = { x: 1200, y: 850, r: 34 };
+    const EMERGENCY_BTN = { x: 1400, y: 860, r: 36 };
 
+    // 초등학교 6학년 수학 전 단원 미션 8개
     const TASK_POINTS = new Array(
-      { id: 't1', room: '1-1 교실', title: '칠판 기초 비례식 풀기', x: 410, y: 185, type: 'basic' },
-      { id: 't2', room: '수학 탐구실', title: '사탕 비례배분 계산하기', x: 1200, y: 170, type: 'share' },
-      { id: 't3', room: '과학 실험실', title: '시약 용액 비율 맞추기', x: 1990, y: 185, type: 'ratio' },
-      { id: 't4', room: '급식실', title: '카레 물과 분말 비율 조리', x: 450, y: 1210, type: 'recipe' },
-      { id: 't5', room: '도서관', title: '지도 축척 비례식 해독', x: 1200, y: 1210, type: 'scale' },
-      { id: 't6', room: '보건실', title: '소독약 희석 비례 계산', x: 1950, y: 1210, type: 'basic' },
-      { id: 't7', room: '중앙 복도 서쪽', title: '게시판 퀴즈 비례식', x: 450, y: 730, type: 'share' },
-      { id: 't8', room: '중앙 복도 동쪽', title: '교내 톱니바퀴 회전비', x: 1950, y: 730, type: 'gear' }
+      { id: 't1', room: '1-1 교실', title: '비례식의 성질 풀기', x: 390, y: 190, type: 'proportion' },
+      { id: 't2', room: '수학 탐구실', title: '비례배분 계산하기', x: 1050, y: 190, type: 'share' },
+      { id: 't3', room: '과학 실험실', title: '분수의 나눗셈 실험', x: 1710, y: 190, type: 'fraction' },
+      { id: 't4', room: '방송실', title: '비와 비율(백분율) 방송', x: 2380, y: 190, type: 'percent' },
+      { id: 't5', room: '급식실', title: '소수의 나눗셈 레시피', x: 410, y: 1230, type: 'decimal' },
+      { id: 't6', room: '도서관', title: '원의 넓이 도서 해독', x: 1090, y: 1230, type: 'circle' },
+      { id: 't7', room: '서버실', title: '직육면체 부피 서버복구', x: 1750, y: 1230, type: 'cuboid' },
+      { id: 't8', room: '보건실', title: '소독약 비율 희석하기', x: 2400, y: 1230, type: 'proportion' }
     );
 
     const PALETTE = new Array(
       '#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7',
       '#f97316', '#06b6d4', '#ec4899', '#f8fafc', '#14b8a6'
     );
-    function generateRatioProblem(type) {
+    function generateGrade6Problem(type) {
       const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
       let prompt = '', formula = '', hint = '', answer = 0;
 
-      if (type === 'basic') {
+      if (type === 'proportion') {
+        // [6학년 2학기] 비례식의 성질
         const a = rand(2, 9);
         let b = rand(2, 9);
         if (a === b) b++;
-        const k = rand(2, 7);
+        const k = rand(2, 8);
         if (Math.random() < 0.5) {
           formula = `${a} : ${b} = ${a * k} : □`;
           answer = b * k;
@@ -572,61 +586,72 @@
           formula = `${a} : ${b} = □ : ${b * k}`;
           answer = a * k;
         }
-        prompt = '비례식의 성질을 이용해 □ 안에 알맞은 수를 찾으세요.';
-        hint = '외항의 곱(바깥쪽 두 수의 곱) = 내항의 곱(안쪽 두 수의 곱)';
+        prompt = '[6-2 비례식] 다음 비례식이 성립하도록 □ 안에 알맞은 수를 구하세요.';
+        hint = '외항의 곱(바깥쪽 두 수의 곱)과 내항의 곱(안쪽 두 수의 곱)은 같습니다.';
       } else if (type === 'share') {
+        // [6학년 2학기] 비례배분
         const a = rand(2, 5);
         let b = rand(2, 5);
         if (a === b) b++;
-        const unit = rand(4, 9);
+        const unit = rand(4, 11);
         const total = (a + b) * unit;
         const askFirst = Math.random() < 0.5;
-        prompt = `공책 ${total}권을 지수와 민수가 ${a} : ${b}로 비례배분하려고 합니다.`;
-        formula = askFirst ? `지수가 받을 공책 수는? (비율 ${a})` : `민수가 받을 공책 수는? (비율 ${b})`;
+        prompt = `[6-2 비례배분] 구슬 ${total}개를 지수와 민수가 ${a} : ${b}로 나누어 가집니다.`;
+        formula = askFirst ? `지수가 가질 구슬 수는? (비율 ${a})` : `민수가 가질 구슬 수는? (비율 ${b})`;
         answer = askFirst ? a * unit : b * unit;
         hint = `전체 ${total} × (${askFirst ? a : b} / ${a + b}) 를 계산하세요!`;
-      } else if (type === 'recipe') {
-        const water = rand(3, 7);
-        const powder = rand(2, 4);
-        const mult = rand(3, 8);
-        prompt = `급식실 카레는 물과 카레가루를 ${water} : ${powder}의 비율로 섞습니다.`;
-        formula = `물 ${water * mult}컵을 넣을 때 필요한 카레가루(컵)는?`;
-        answer = powder * mult;
-        hint = `${water} : ${powder} = ${water * mult} : □ 비례식을 세워보세요.`;
-      } else if (type === 'scale') {
-        const cm = rand(2, 6);
-        const kmPerCm = rand(3, 8);
-        prompt = `도서관 지도의 축척이 1 : ${kmPerCm * 100000} (지도 1cm = 실제 ${kmPerCm}km) 입니다.`;
-        formula = `지도에서 거리가 ${cm}cm일 때 실제 거리(km)는?`;
-        answer = cm * kmPerCm;
-        hint = `1 : ${kmPerCm} = ${cm} : □`;
-      } else if (type === 'gear') {
-        const teethA = rand(3, 6) * 4;
-        const teethB = rand(2, 5) * 4;
-        const rotA = teethB / 2;
-        prompt = `톱니 수가 ${teethA}개인 톱니바퀴 A와 ${teethB}개인 톱니바퀴 B가 맞물려 돕니다.`;
-        formula = `A가 ${rotA}바퀴 회전할 때 B는 몇 바퀴 도나요?`;
-        answer = (teethA * rotA) / teethB;
-        hint = `톱니 수와 회전수는 반비례합니다: ${teethA} × ${rotA} = ${teethB} × □`;
+      } else if (type === 'fraction') {
+        // [6학년 1학기] 분수의 나눗셈 (자연수 ÷ 단위분수 또는 분모가 같은 분수 나눗셈)
+        const denom = rand(3, 9);
+        const q = rand(2, 6);
+        const num1 = denom * q;
+        prompt = '[6-1 분수의 나눗셈] 다음 분수의 나눗셈을 계산하세요.';
+        formula = `(${num1}/${denom}) ÷ (1/${denom}) = □`;
+        answer = num1;
+        hint = '분모가 같을 때는 분자끼리 나누면 됩니다!';
+      } else if (type === 'percent') {
+        // [6학년 1학기] 비와 비율 (백분율)
+        const base = rand(2, 5) * 20; // 40, 60, 80, 100
+        const pct = rand(1, 9) * 10;   // 10% ~ 90%
+        answer = (base * pct) / 100;
+        prompt = `[6-1 비와 비율] 전체 학생 ${base}명 중 ${pct}%가 체험학습에 찬성했습니다.`;
+        formula = `찬성한 학생은 모두 몇 명인가요?`;
+        hint = `${base} × (${pct} / 100) 을 계산해 보세요.`;
+      } else if (type === 'decimal') {
+        // [6학년 2학기] 소수의 나눗셈
+        const divisor = rand(2, 8);
+        const ans = rand(3, 12);
+        const dividend = ((divisor * ans) / 10).toFixed(1);
+        prompt = '[6-2 소수의 나눗셈] 다음 소수의 나눗셈의 몫을 구하세요.';
+        formula = `${dividend} ÷ 0.${divisor} = □`;
+        answer = ans;
+        hint = `나누는 수와 나누어지는 수의 소수점을 똑같이 오른쪽으로 한 칸 옮겨 보세요!`;
+      } else if (type === 'circle') {
+        // [6학년 2학기] 원의 넓이 (원주율 = 3)
+        const r = rand(2, 8);
+        prompt = '[6-2 원의 넓이] 원주율을 3으로 계산할 때, 다음 원의 넓이를 구하세요.';
+        formula = `반지름이 ${r}cm인 원의 넓이(cm²)는? (원주율: 3)`;
+        answer = r * r * 3;
+        hint = '원의 넓이 = 반지름 × 반지름 × 원주율(3)';
       } else {
-        const a = rand(2, 6);
-        const b = rand(3, 8);
-        const k = rand(3, 6);
-        prompt = `과학실에서 파란 용액과 노란 용액을 ${a} : ${b}로 섞어 초록 용액을 만듭니다.`;
-        formula = `노란 용액 ${b * k}mL를 썼다면 파란 용액(mL)은?`;
-        answer = a * k;
-        hint = `${a} : ${b} = □ : ${b * k}`;
+        // [6학년 1학기] 직육면체의 부피
+        const w = rand(2, 6);
+        const d = rand(2, 5);
+        const h = rand(2, 6);
+        prompt = '[6-1 직육면체의 부피] 다음 직육면체의 부피를 구하세요.';
+        formula = `가로 ${w}cm, 세로 ${d}cm, 높이 ${h}cm 인 직육면체의 부피(cm³)는?`;
+        answer = w * d * h;
+        hint = '직육면체의 부피 = 가로 × 세로 × 높이';
       }
 
       const choices = new Set(new Array(answer));
       while (choices.size < 4) {
-        const offset = rand(-8, 10);
+        const offset = rand(-10, 14);
         const fake = answer + offset;
         if (fake > 0 && fake !== answer) choices.add(fake);
       }
       return { prompt, formula, hint, answer, choices: Array.from(choices).sort(() => Math.random() - 0.5) };
     }
-
     const state = {
       myId: 'p_' + Math.random().toString(36).slice(2, 9),
       myName: '',
@@ -636,8 +661,8 @@
       running: false,
       paused: false,
       myRole: 'crew',
-      myX: 1200,
-      myY: 850,
+      myX: 1400,
+      myY: 860,
       myFacing: 1,
       myWalk: 0,
       killCooldown: 0,
@@ -665,13 +690,39 @@
       document.getElementById('lobbyOverlay').classList.remove('hidden');
     };
 
-    // 교사용 (방 만들기) 클릭 시 4자리 방 번호 생성 및 Supabase 등록
-    document.getElementById('createRoomBtn').onclick = async () => {
+    // 교사용 (방 만들기) 버튼 -> 비밀번호 인증 창 열기
+    document.getElementById('createRoomBtn').onclick = () => {
       const nick = document.getElementById('nickInput').value.trim();
       const msg = document.getElementById('lobbyMsg');
-      if (!nick) { msg.textContent = '닉네임을 먼저 입력하세요!'; return; }
-      msg.style.color = '#38bdf8';
-      msg.textContent = '방을 생성하는 중...';
+      if (!nick) {
+        msg.style.color = '#f87171';
+        msg.textContent = '닉네임을 먼저 입력하세요!';
+        return;
+      }
+      msg.textContent = '';
+      document.getElementById('teacherPwInput').value = '';
+      document.getElementById('teacherPwMsg').textContent = '';
+      document.getElementById('teacherPwOverlay').classList.remove('hidden');
+      document.getElementById('teacherPwInput').focus();
+    };
+
+    document.getElementById('teacherPwCancel').onclick = () => {
+      document.getElementById('teacherPwOverlay').classList.add('hidden');
+    };
+
+    document.getElementById('teacherPwConfirm').onclick = async () => {
+      const nick = document.getElementById('nickInput').value.trim();
+      const pw = document.getElementById('teacherPwInput').value.trim();
+      const pwMsg = document.getElementById('teacherPwMsg');
+
+      if (pw !== TEACHER_PW) {
+        pwMsg.style.color = '#f87171';
+        pwMsg.textContent = '❌ 교사용 비밀번호가 일치하지 않습니다!';
+        return;
+      }
+
+      pwMsg.style.color = '#38bdf8';
+      pwMsg.textContent = '인증 완료! 방을 생성하는 중...';
 
       const code = String(Math.floor(1000 + Math.random() * 9000));
       state.myName = nick;
@@ -682,6 +733,7 @@
       const initRoom = {
         phase: 'waiting',
         hostId: state.myId,
+        assignedImps: new Array(),
         totalGoalTasks: 6,
         completedTasks: new Array(),
         bodies: new Array(),
@@ -695,8 +747,8 @@
             color: PALETTE.at(0),
             role: 'crew',
             alive: true,
-            x: 1200,
-            y: 850,
+            x: 1400,
+            y: 860,
             facing: 1,
             walkAnim: 0
           }
@@ -706,20 +758,20 @@
       try {
         await sbFetch('', 'POST', { code, data: initRoom }, 'return=minimal');
         state.roomData = initRoom;
+        document.getElementById('teacherPwOverlay').classList.add('hidden');
         enterWaitingRoom();
       } catch (e) {
-        msg.style.color = '#f87171';
-        msg.textContent = '방 생성 실패! Supabase에서 ipstj_rooms 테이블 SQL을 먼저 실행하세요.';
+        pwMsg.style.color = '#f87171';
+        pwMsg.textContent = '방 생성 실패! Supabase 테이블 설정을 확인하세요.';
       }
     };
-
     // 학생 방 참가하기
     document.getElementById('joinRoomBtn').onclick = async () => {
       const nick = document.getElementById('nickInput').value.trim();
       const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
       const msg = document.getElementById('lobbyMsg');
-      if (!nick) { msg.textContent = '닉네임을 입력하세요!'; return; }
-      if (code.length < 4) { msg.textContent = '4자리 방 번호를 입력하세요!'; return; }
+      if (!nick) { msg.style.color = '#f87171'; msg.textContent = '닉네임을 입력하세요!'; return; }
+      if (code.length < 4) { msg.style.color = '#f87171'; msg.textContent = '4자리 방 번호를 입력하세요!'; return; }
       msg.style.color = '#38bdf8';
       msg.textContent = '방에 입장하는 중...';
 
@@ -753,8 +805,8 @@
           color: PALETTE.at(count % PALETTE.length),
           role: 'crew',
           alive: true,
-          x: 1200,
-          y: 850,
+          x: 1400,
+          y: 860,
           facing: 1,
           walkAnim: 0
         };
@@ -767,6 +819,7 @@
         msg.textContent = '입장 오류가 발생했습니다.';
       }
     };
+
     function enterWaitingRoom() {
       document.getElementById('lobbyOverlay').classList.add('hidden');
       document.getElementById('waitingOverlay').classList.remove('hidden');
@@ -783,52 +836,112 @@
       const d = state.roomData;
       if (!d || !d.players) return;
       const list = Object.values(d.players);
-      document.getElementById('waitCount').textContent = list.length;
+      const count = list.length;
+      document.getElementById('waitCount').textContent = count;
+
+      const minBadge = document.getElementById('minPlayerBadge');
+      const startBtn = document.getElementById('hostStartBtn');
+      if (count >= 4) {
+        minBadge.style.color = '#4ade80';
+        minBadge.textContent = '✔ 시작 가능 인원 충족';
+        startBtn.disabled = false;
+        startBtn.textContent = `🔔 수업 시작하기 (${count}명 입장 완료)`;
+      } else {
+        minBadge.style.color = '#f87171';
+        minBadge.textContent = `최소 4명 필요 (현재 ${count}명)`;
+        startBtn.disabled = true;
+        startBtn.textContent = `🔔 수업 시작하기 (${4 - count}명 더 필요)`;
+      }
+
+      const assignedSet = new Set(d.assignedImps || new Array());
       const box = document.getElementById('waitPlayerList');
       box.innerHTML = '';
+
       list.forEach((pl) => {
         const isHost = pl.id === d.hostId;
-        box.innerHTML += `
-          <div class="player-chip">
-            <span style="width:14px;height:14px;border-radius:50%;background:${pl.color};display:inline-block;"></span>
-            <span>${pl.name}${pl.id === state.myId ? ' (나)' : ''}</span>
-            ${isHost ? '<span style="margin-left:auto;font-size:11px;color:#facc15;">👑방장</span>' : ''}
-          </div>
-        `;
-      });
-    }
+        const isPickedImp = state.isHost && assignedSet.has(pl.id);
+        const chip = document.createElement('div');
+        chip.className = 'player-chip' + (isPickedImp ? ' imp-selected' : '');
 
+        let rightHtml = '';
+        if (state.isHost) {
+          rightHtml = `<button class="imp-toggle-btn ${isPickedImp ? 'active' : ''}" data-pid="${pl.id}">${isPickedImp ? '🥷 도둑지정됨' : '도둑 지정'}</button>`;
+        } else if (isHost) {
+          rightHtml = `<span style="margin-left:auto;font-size:11px;color:#facc15;">👑교사</span>`;
+        }
+
+        chip.innerHTML = `
+          <span style="width:14px;height:14px;border-radius:50%;background:${pl.color};display:inline-block;flex-shrink:0;"></span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pl.name}${pl.id === state.myId ? '(나)' : ''}</span>
+          ${rightHtml}
+        `;
+        box.appendChild(chip);
+      });
+
+      // 교사가 특정 학생을 임포스터로 지정/해제하는 버튼 이벤트
+      if (state.isHost) {
+        box.querySelectorAll('.imp-toggle-btn').forEach((btn) => {
+          btn.onclick = async () => {
+            const targetId = btn.dataset.pid;
+            try {
+              const rows = await sbFetch(`?code=eq.${encodeURIComponent(state.roomCode)}&select=data`);
+              if (!rows || !rows.length) return;
+              const latest = rows.at(0).data;
+              const arr = latest.assignedImps || new Array();
+              const idx = arr.indexOf(targetId);
+              if (idx >= 0) {
+                arr.splice(idx, 1);
+              } else {
+                if (arr.length >= 2) arr.shift(); // 최대 2명까지 지정 가능
+                arr.push(targetId);
+              }
+              latest.assignedImps = arr;
+              await sbFetch(`?code=eq.${encodeURIComponent(state.roomCode)}`, 'PATCH', { data: latest }, 'return=minimal');
+              state.roomData = latest;
+              renderWaitingPlayers();
+            } catch (e) {}
+          };
+        });
+      }
+    }
     document.getElementById('leaveRoomBtn').onclick = () => {
       clearInterval(pollInterval);
       document.getElementById('waitingOverlay').classList.add('hidden');
       document.getElementById('lobbyOverlay').classList.remove('hidden');
     };
 
-    // 방장이 수업 시작 누를 때: 전체 인원 무작위 역할 배정
     document.getElementById('hostStartBtn').onclick = async () => {
       try {
         const rows = await sbFetch(`?code=eq.${encodeURIComponent(state.roomCode)}&select=data`);
         if (!rows || !rows.length) return;
         const d = rows.at(0).data;
         const ids = Object.keys(d.players);
-        if (ids.length < 2) {
-          alert('최소 2명 이상 모여야 시작할 수 있습니다!');
+        if (ids.length < 4) {
+          alert('최소 4명 이상 모여야 시작할 수 있습니다!');
           return;
         }
-        const impCount = ids.length >= 7 ? 2 : 1;
-        const shuffled = [...ids].sort(() => Math.random() - 0.5);
-        const impSet = new Set(shuffled.slice(0, impCount));
+
+        // 교사가 지정한 임포스터가 있으면 그 학생들을 임포스터로 배정, 없으면 완전 랜덤 배정
+        const validAssigned = (d.assignedImps || new Array()).filter(id => ids.includes(id));
+        let impSet;
+        if (validAssigned.length > 0) {
+          impSet = new Set(validAssigned);
+        } else {
+          const impCount = ids.length >= 7 ? 2 : 1;
+          const shuffled = [...ids].sort(() => Math.random() - 0.5);
+          impSet = new Set(shuffled.slice(0, impCount));
+        }
 
         ids.forEach((pid, idx) => {
           const ang = (Math.PI * 2 * idx) / ids.length;
           d.players[pid].role = impSet.has(pid) ? 'imp' : 'crew';
           d.players[pid].alive = true;
-          d.players[pid].x = Math.round(1200 + Math.cos(ang) * 110);
-          d.players[pid].y = Math.round(850 + Math.sin(ang) * 90);
+          d.players[pid].x = Math.round(1400 + Math.cos(ang) * 120);
+          d.players[pid].y = Math.round(860 + Math.sin(ang) * 95);
         });
 
         d.phase = 'play';
-        d.totalGoalTasks = Math.min(8, Math.max(4, ids.length + 1));
+        d.totalGoalTasks = Math.min(8, Math.max(5, ids.length + 1));
         d.completedTasks = new Array();
         d.bodies = new Array();
         d.meeting = null;
@@ -854,8 +967,8 @@
             state.roleRevealed = true;
             const me = d.players[state.myId];
             state.myRole = me ? me.role : 'crew';
-            state.myX = me ? me.x : 1200;
-            state.myY = me ? me.y : 850;
+            state.myX = me ? me.x : 1400;
+            state.myY = me ? me.y : 860;
             showSecretRoleModal(d);
           } else if (state.paused && !state.activeTaskPoint && document.getElementById('roleRevealOverlay').classList.contains('hidden')) {
             document.getElementById('meetingOverlay').classList.add('hidden');
@@ -869,7 +982,6 @@
         }
       } catch (e) {}
     }
-
     function showSecretRoleModal(d) {
       document.getElementById('waitingOverlay').classList.add('hidden');
       state.running = true;
@@ -891,7 +1003,7 @@
         revEmoji.textContent = '🎓';
         revTitle.textContent = '모범생 (크루원)';
         revTitle.style.color = '#38bdf8';
-        revDesc.textContent = '교실의 비례식 미션(E)을 모두 풀거나, 긴급 회의에서 시험지 도둑을 찾아내세요!';
+        revDesc.textContent = '교실의 초등학교 6학년 수학 미션(E)을 모두 풀거나, 회의에서 시험지 도둑을 찾아내세요!';
         const impCnt = Object.values(d.players).filter(p => p.role === 'imp').length;
         revAlly.textContent = `우리 반에 숨어든 시험지 도둑은 총 ${impCnt}명입니다.`;
         revAlly.style.color = '#94a3b8';
@@ -899,7 +1011,6 @@
 
       document.getElementById('roleRevealOverlay').classList.remove('hidden');
     }
-
     document.getElementById('roleConfirmBtn').onclick = () => {
       document.getElementById('roleRevealOverlay').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
@@ -930,6 +1041,7 @@
       const closestY = Math.max(ry, Math.min(cy, ry + rh));
       return ((cx - closestX) ** 2 + (cy - closestY) ** 2) < (cr * cr);
     }
+
     function canMoveTo(nx, ny, radius = 20) {
       for (let i = 0; i < WALLS.length; i++) {
         const w = WALLS.at(i);
@@ -937,6 +1049,7 @@
       }
       return true;
     }
+
     function getRoomName(x, y) {
       for (let i = 0; i < ROOMS.length; i++) {
         const r = ROOMS.at(i);
@@ -944,10 +1057,10 @@
       }
       return '학교 복도';
     }
+
     function dist(a, b) {
       return Math.hypot(a.x - b.x, a.y - b.y);
     }
-
     window.addEventListener('keydown', (e) => {
       state.keys[e.code] = true;
       if (!state.running) return;
@@ -966,6 +1079,7 @@
     document.getElementById('btnVent').onclick = handleVentAction;
     document.getElementById('btnSabotage').onclick = handleSabotageAction;
     document.getElementById('closeTaskBtn').onclick = closeTaskModal;
+
     async function handleUseAction() {
       const d = state.roomData;
       const me = d && d.players ? d.players[state.myId] : null;
@@ -998,7 +1112,6 @@
         }
       }
     }
-
     async function handleKillAction() {
       const d = state.roomData;
       const me = d && d.players ? d.players[state.myId] : null;
@@ -1060,7 +1173,7 @@
     function openTaskModal(tp) {
       state.paused = true;
       state.activeTaskPoint = tp;
-      state.activeTaskData = generateRatioProblem(tp.type);
+      state.activeTaskData = generateGrade6Problem(tp.type);
       document.getElementById('taskRoomTag').textContent = `📐 ${tp.room} - ${tp.title}`;
       document.getElementById('taskPromptText').textContent = state.activeTaskData.prompt;
       document.getElementById('taskFormulaText').textContent = state.activeTaskData.formula;
@@ -1083,7 +1196,7 @@
       const fb = document.getElementById('taskFeedback');
       if (val === state.activeTaskData.answer) {
         fb.style.color = '#4ade80';
-        fb.textContent = '✅ 정답입니다! 학교 비례식 미션 완료!';
+        fb.textContent = '✅ 정답입니다! 6학년 수학 미션 완료!';
         const tid = state.activeTaskPoint.id;
         try {
           const rows = await sbFetch(`?code=eq.${encodeURIComponent(state.roomCode)}&select=data`);
@@ -1095,7 +1208,7 @@
         setTimeout(() => closeTaskModal(), 600);
       } else {
         fb.style.color = '#f87171';
-        fb.textContent = '❌ 틀렸습니다! 외항의 곱과 내항의 곱을 다시 확인해 보세요.';
+        fb.textContent = '❌ 틀렸습니다! 힌트를 보고 다시 계산해 보세요.';
       }
     }
 
@@ -1104,7 +1217,6 @@
       state.paused = false;
       state.activeTaskPoint = null;
     }
-
     async function triggerMeeting(reason) {
       try {
         const rows = await sbFetch(`?code=eq.${encodeURIComponent(state.roomCode)}&select=data`);
@@ -1114,8 +1226,8 @@
         const ids = Object.keys(latest.players);
         ids.forEach((pid, idx) => {
           const ang = (Math.PI * 2 * idx) / ids.length;
-          latest.players[pid].x = Math.round(1200 + Math.cos(ang) * 110);
-          latest.players[pid].y = Math.round(850 + Math.sin(ang) * 90);
+          latest.players[pid].x = Math.round(1400 + Math.cos(ang) * 120);
+          latest.players[pid].y = Math.round(860 + Math.sin(ang) * 95);
         });
         latest.meeting = {
           id: 'm_' + Date.now(),
@@ -1180,7 +1292,6 @@
         hostFinishMeeting(d);
       }
     }
-
     document.getElementById('chatSendBtn').onclick = async () => {
       const inp = document.getElementById('chatInput');
       const txt = inp.value.trim();
@@ -1200,6 +1311,7 @@
 
     document.getElementById('voteConfirmBtn').onclick = () => submitVote(state.selectedSuspectId);
     document.getElementById('voteSkipBtn').onclick = () => submitVote('skip');
+
     async function submitVote(target) {
       if (state.hasVoted) return;
       state.hasVoted = true;
@@ -1253,7 +1365,7 @@
       const imp = all.filter(p => p.alive && p.role === 'imp').length;
       if ((d.completedTasks || new Array()).length >= d.totalGoalTasks) {
         d.phase = 'ended';
-        d.winner = { title: '🎓 모범생 팀 승리!', reason: '학교의 모든 비례식 과제를 해결했습니다!' };
+        d.winner = { title: '🎓 모범생 팀 승리!', reason: '학교의 모든 6학년 수학 과제를 해결했습니다!' };
       } else if (imp === 0) {
         d.phase = 'ended';
         d.winner = { title: '🎓 모범생 팀 승리!', reason: '모든 시험지 도둑을 퇴학시켰습니다!' };
@@ -1298,7 +1410,7 @@
       if (dx !== 0 || dy !== 0) {
         const len = Math.hypot(dx, dy);
         dx /= len; dy /= len;
-        const spd = me.alive ? 275 : 350;
+        const spd = me.alive ? 285 : 360;
         const nx = state.myX + dx * spd * dt, ny = state.myY + dy * spd * dt;
         if (!me.alive) {
           state.myX = Math.max(140, Math.min(MAP_W - 140, nx));
@@ -1365,7 +1477,7 @@
       ROOMS.forEach(r => {
         ctx.fillStyle = r.floor; ctx.fillRect(r.x, r.y, r.w, r.h);
         ctx.strokeStyle = r.border; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h);
-        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.font = 'bold 22px Malgun Gothic'; ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.font = 'bold 22px Malgun Gothic'; ctx.textAlign = 'center';
         ctx.fillText(r.name, r.x + r.w / 2, r.y + r.h / 2);
       });
 
@@ -1418,6 +1530,48 @@
         grad.addColorStop(1, 'rgba(9, 13, 22, 0.94)');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
+
+      drawMinimap();
+    }
+
+    function drawMinimap() {
+      const d = state.roomData;
+      if (!d) return;
+      const mw = 230, mh = 150;
+      const mx = canvas.width - mw - 20;
+      const my = 155;
+      const sx = mw / MAP_W, sy = mh / MAP_H;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeRect(mx, my, mw, mh);
+
+      ROOMS.forEach(r => {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillRect(mx + r.x * sx, my + r.y * sy, r.w * sx, r.h * sy);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 8px Malgun Gothic';
+        ctx.textAlign = 'center';
+        ctx.fillText(r.name.replace(' (긴급소집)', ''), mx + (r.x + r.w / 2) * sx, my + (r.y + r.h / 2) * sy + 3);
+      });
+
+      const doneSet = new Set(d.completedTasks || new Array());
+      TASK_POINTS.forEach(tp => {
+        if (doneSet.has(tp.id)) return;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(mx + tp.x * sx, my + tp.y * sy, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(mx + state.myX * sx, my + state.myY * sy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     function gameLoop(now) {
