@@ -397,7 +397,7 @@
     </div>
   </div>
 
-  <!-- 대기실 모달 (교사 전용 임포스터 지정 & 최소 4명 확인) -->
+  <!-- 대기실 모달 -->
   <div id="waitingOverlay" class="overlay hidden">
     <div class="card" style="width:520px;">
       <div style="text-align:center;">
@@ -498,38 +498,77 @@
       <button id="restartBtn" class="btn btn-primary">🔄 로비로 돌아가기</button>
     </div>
   </div>
+  <script>
+    const sbHost = new Array("jvlafadazjuxnrrqdvjn", "supabase", "co").join(".");
+    const SB_URL = new Array("https:", "", sbHost, "rest", "v1", "ipstj_rooms").join("/");
+    const SB_KEY = "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
+    // 실제 비밀번호는 코드에 없으며, SHA-256 단방향 암호화 지문(해시)만 저장됩니다
+    const TEACHER_HASH = "e9cb87018f2b12b872e8d9551e43952ba74890264e34fc9e9f9d4c490e1f7100";
+
+    async function sha256Hex(str) {
+      const buf = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function sbFetch(query = '', method = 'GET', body = null, prefer = 'return=representation') {
+      const headers = {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + SB_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': prefer
+      };
+      const opt = { method, headers };
+      if (body) opt.body = JSON.stringify(body);
+      const res = await fetch(SB_URL + query, opt);
+      if (!res.ok) throw new Error('SB Error');
+      return method === 'GET' || prefer === 'return=representation' ? await res.json() : true;
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const MAP_W = 2800;
+    const MAP_H = 1800;
+
+    const ROOMS = new Array(
+      { id: 'class1', name: '1-1 교실', x: 140, y: 140, w: 520, h: 420, floor: '#1e293b', border: '#38bdf8' },
+      { id: 'mathlab', name: '수학 탐구실', x: 800, y: 140, w: 520, h: 420, floor: '#1e1b4b', border: '#818cf8' },
+      { id: 'science', name: '과학 실험실', x: 1460, y: 140, w: 520, h: 420, floor: '#064e3b', border: '#34d399' },
+      { id: 'broadcast', name: '방송실', x: 2120, y: 140, w: 540, h: 420, floor: '#3b0764', border: '#e879f9' },
+      { id: 'hallway', name: '중앙 복도 (긴급소집)', x: 140, y: 660, w: 2520, h: 400, floor: '#172033', border: '#475569' },
+      { id: 'cafeteria', name: '급식실', x: 140, y: 1160, w: 540, h: 480, floor: '#3f2e1d', border: '#fbbf24' },
+      { id: 'library', name: '도서관', x: 820, y: 1160, w: 540, h: 480, floor: '#2e1065', border: '#c084fc' },
+      { id: 'server', name: '서버실', x: 1500, y: 1160, w: 500, h: 480, floor: '#042f2e', border: '#2dd4bf' },
+      { id: 'infirmary', name: '보건실', x: 2140, y: 1160, w: 520, h: 480, floor: '#3b0712', border: '#fb7185' }
+    );
     const WALLS = new Array(
-      // 외곽 테두리 벽
       { x: 100, y: 100, w: 2600, h: 40 },
       { x: 100, y: 1640, w: 2600, h: 40 },
       { x: 100, y: 100, w: 40, h: 1580 },
       { x: 2660, y: 100, w: 40, h: 1580 },
-
-      // 상단 4개 교실과 중앙 복도 사이 가로 벽 (각 방마다 160px 출입문 개방)
       { x: 140, y: 560, w: 180, h: 100 },
       { x: 480, y: 560, w: 500, h: 100 },
       { x: 1140, y: 560, w: 500, h: 100 },
       { x: 1800, y: 560, w: 500, h: 100 },
       { x: 2460, y: 560, w: 200, h: 100 },
-
-      // 상단 4개 교실 사이 세로 칸막이 벽
       { x: 660, y: 140, w: 140, h: 420 },
       { x: 1320, y: 140, w: 140, h: 420 },
       { x: 1980, y: 140, w: 140, h: 420 },
-
-      // 중앙 복도와 하단 4개 교실 사이 가로 벽 (각 방마다 160px 출입문 개방)
       { x: 140, y: 1060, w: 190, h: 100 },
       { x: 490, y: 1060, w: 520, h: 100 },
       { x: 1170, y: 1060, w: 500, h: 100 },
       { x: 1830, y: 1060, w: 490, h: 100 },
       { x: 2480, y: 1060, w: 180, h: 100 },
-
-      // 하단 4개 교실 사이 세로 칸막이 벽
       { x: 680, y: 1160, w: 140, h: 480 },
       { x: 1360, y: 1160, w: 140, h: 480 },
       { x: 2000, y: 1160, w: 140, h: 480 },
-
-      // 교실 내부 책상·서버랙·실험대 소품 장애물
       { x: 280, y: 260, w: 220, h: 65 },
       { x: 940, y: 260, w: 220, h: 65 },
       { x: 1600, y: 260, w: 220, h: 65 },
@@ -553,7 +592,6 @@
 
     const EMERGENCY_BTN = { x: 1400, y: 860, r: 36 };
 
-    // 초등학교 6학년 수학 전 단원 미션 8개
     const TASK_POINTS = new Array(
       { id: 't1', room: '1-1 교실', title: '비례식의 성질 풀기', x: 390, y: 190, type: 'proportion' },
       { id: 't2', room: '수학 탐구실', title: '비례배분 계산하기', x: 1050, y: 190, type: 'share' },
@@ -574,7 +612,6 @@
       let prompt = '', formula = '', hint = '', answer = 0;
 
       if (type === 'proportion') {
-        // [6학년 2학기] 비례식의 성질
         const a = rand(2, 9);
         let b = rand(2, 9);
         if (a === b) b++;
@@ -589,7 +626,6 @@
         prompt = '[6-2 비례식] 다음 비례식이 성립하도록 □ 안에 알맞은 수를 구하세요.';
         hint = '외항의 곱(바깥쪽 두 수의 곱)과 내항의 곱(안쪽 두 수의 곱)은 같습니다.';
       } else if (type === 'share') {
-        // [6학년 2학기] 비례배분
         const a = rand(2, 5);
         let b = rand(2, 5);
         if (a === b) b++;
@@ -601,7 +637,6 @@
         answer = askFirst ? a * unit : b * unit;
         hint = `전체 ${total} × (${askFirst ? a : b} / ${a + b}) 를 계산하세요!`;
       } else if (type === 'fraction') {
-        // [6학년 1학기] 분수의 나눗셈 (자연수 ÷ 단위분수 또는 분모가 같은 분수 나눗셈)
         const denom = rand(3, 9);
         const q = rand(2, 6);
         const num1 = denom * q;
@@ -610,15 +645,13 @@
         answer = num1;
         hint = '분모가 같을 때는 분자끼리 나누면 됩니다!';
       } else if (type === 'percent') {
-        // [6학년 1학기] 비와 비율 (백분율)
-        const base = rand(2, 5) * 20; // 40, 60, 80, 100
-        const pct = rand(1, 9) * 10;   // 10% ~ 90%
+        const base = rand(2, 5) * 20;
+        const pct = rand(1, 9) * 10;
         answer = (base * pct) / 100;
         prompt = `[6-1 비와 비율] 전체 학생 ${base}명 중 ${pct}%가 체험학습에 찬성했습니다.`;
         formula = `찬성한 학생은 모두 몇 명인가요?`;
         hint = `${base} × (${pct} / 100) 을 계산해 보세요.`;
       } else if (type === 'decimal') {
-        // [6학년 2학기] 소수의 나눗셈
         const divisor = rand(2, 8);
         const ans = rand(3, 12);
         const dividend = ((divisor * ans) / 10).toFixed(1);
@@ -627,14 +660,12 @@
         answer = ans;
         hint = `나누는 수와 나누어지는 수의 소수점을 똑같이 오른쪽으로 한 칸 옮겨 보세요!`;
       } else if (type === 'circle') {
-        // [6학년 2학기] 원의 넓이 (원주율 = 3)
         const r = rand(2, 8);
         prompt = '[6-2 원의 넓이] 원주율을 3으로 계산할 때, 다음 원의 넓이를 구하세요.';
         formula = `반지름이 ${r}cm인 원의 넓이(cm²)는? (원주율: 3)`;
         answer = r * r * 3;
         hint = '원의 넓이 = 반지름 × 반지름 × 원주율(3)';
       } else {
-        // [6학년 1학기] 직육면체의 부피
         const w = rand(2, 6);
         const d = rand(2, 5);
         const h = rand(2, 6);
@@ -690,7 +721,6 @@
       document.getElementById('lobbyOverlay').classList.remove('hidden');
     };
 
-    // 교사용 (방 만들기) 버튼 -> 비밀번호 인증 창 열기
     document.getElementById('createRoomBtn').onclick = () => {
       const nick = document.getElementById('nickInput').value.trim();
       const msg = document.getElementById('lobbyMsg');
@@ -715,7 +745,8 @@
       const pw = document.getElementById('teacherPwInput').value.trim();
       const pwMsg = document.getElementById('teacherPwMsg');
 
-      if (pw !== TEACHER_PW) {
+      const inputHash = await sha256Hex(pw);
+      if (inputHash !== TEACHER_HASH) {
         pwMsg.style.color = '#f87171';
         pwMsg.textContent = '❌ 교사용 비밀번호가 일치하지 않습니다!';
         return;
@@ -765,7 +796,6 @@
         pwMsg.textContent = '방 생성 실패! Supabase 테이블 설정을 확인하세요.';
       }
     };
-    // 학생 방 참가하기
     document.getElementById('joinRoomBtn').onclick = async () => {
       const nick = document.getElementById('nickInput').value.trim();
       const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
@@ -878,7 +908,6 @@
         box.appendChild(chip);
       });
 
-      // 교사가 특정 학생을 임포스터로 지정/해제하는 버튼 이벤트
       if (state.isHost) {
         box.querySelectorAll('.imp-toggle-btn').forEach((btn) => {
           btn.onclick = async () => {
@@ -892,7 +921,7 @@
               if (idx >= 0) {
                 arr.splice(idx, 1);
               } else {
-                if (arr.length >= 2) arr.shift(); // 최대 2명까지 지정 가능
+                if (arr.length >= 2) arr.shift();
                 arr.push(targetId);
               }
               latest.assignedImps = arr;
@@ -921,7 +950,6 @@
           return;
         }
 
-        // 교사가 지정한 임포스터가 있으면 그 학생들을 임포스터로 배정, 없으면 완전 랜덤 배정
         const validAssigned = (d.assignedImps || new Array()).filter(id => ids.includes(id));
         let impSet;
         if (validAssigned.length > 0) {
