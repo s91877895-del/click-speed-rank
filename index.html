@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="google-site-verification" content="9umLx6AJ8eeL7zhny_3H0jPk9OXdHKr7e-r56CEtm_8" />
+  <meta name="google-site-verification" content="9umLx6AJ8eeL7zhny_3HOjPK90XdHKr7e-r56CETm_8" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ips Tj - 클릭 속도 측정기 & 실시간 온라인 랭킹</title>
@@ -248,20 +248,37 @@
         $('stage').append(pad, rst);
       },
       reaction: () => {
-        clearStage('⚡ 반응 속도 테스트', '초록색으로 바뀌는 순간 클릭하세요 (낮을수록 고순위).');
-        let st = 'idle', t0 = 0;
-        const pad = el('div', 'background:#1e293b;color:#fff;border:none;', '클릭해서 시작하기'); pad.className = 'pad';
+        clearStage('⚡ 반응 속도 테스트 (5회 평균)', '총 5번 측정하여 평균 반응 속도를 계산합니다 (낮을수록 고순위).');
+        let st = 'idle', t0 = 0, recs = new Array();
+        const info = el('div', 'font-size:15px;font-weight:bold;color:#334155;', '진행: 0 / 5회 | 기록: -');
+        const pad = el('div', 'background:#1e293b;color:#fff;border:none;', '클릭해서 1회차 시작하기'); pad.className = 'pad';
+        const reset = () => { clearTimeout(timer); st = 'idle'; recs = new Array(); info.textContent = '진행: 0 / 5회 | 기록: -'; pad.style.background = '#1e293b'; pad.textContent = '클릭해서 1회차 시작하기'; };
         pad.onmousedown = async () => {
-          if (st === 'idle' || st === 'res') { st = 'wait'; pad.style.background = '#dc2626'; pad.textContent = '초록색이 될 때까지 기다리세요...'; timer = setTimeout(() => { st='go'; pad.style.background='#16a34a'; pad.textContent='지금 클릭하세요!!'; t0=performance.now(); }, 1500+Math.random()*2500); }
-          else if (st === 'wait') { clearTimeout(timer); st = 'res'; pad.style.background = '#d97706'; pad.textContent = '너무 빨리 눌렀습니다!\n클릭해서 다시 시도'; }
-          else if (st === 'go') {
-            const ms = Math.round(performance.now()-t0); st = 'res'; pad.style.background = '#2563eb';
-            const ok = await window.saveScore('reaction', ms);
-            pad.textContent = `반응 속도: ${ms} ms\n\n클릭해서 다시 도전`;
-            window.showAnimalResult('reaction', ms, ok);
+          if (st === 'idle' || st === 'next' || st === 'res') {
+            if (st === 'res') reset();
+            st = 'wait'; pad.style.background = '#dc2626';
+            pad.textContent = `[${recs.length + 1} / 5회차]\n초록색이 될 때까지 기다리세요...`;
+            timer = setTimeout(() => { st = 'go'; pad.style.background = '#16a34a'; pad.textContent = '지금 클릭하세요!!'; t0 = performance.now(); }, 1500 + Math.random() * 2500);
+          } else if (st === 'wait') {
+            clearTimeout(timer); st = 'next'; pad.style.background = '#d97706';
+            pad.textContent = `너무 빨리 눌렀습니다!\n클릭해서 ${recs.length + 1}회차 다시 시도`;
+          } else if (st === 'go') {
+            const ms = Math.round(performance.now() - t0);
+            recs.push(ms);
+            info.textContent = `진행: ${recs.length} / 5회 | 기록: ${recs.map(x => x + 'ms').join(', ')}`;
+            if (recs.length < 5) {
+              st = 'next'; pad.style.background = '#2563eb';
+              pad.textContent = `${recs.length}회차: ${ms} ms\n\n클릭해서 ${recs.length + 1}회차 진행`;
+            } else {
+              st = 'res'; pad.style.background = '#0f172a';
+              const avg = Math.round(recs.reduce((a, b) => a + b, 0) / 5);
+              const ok = await window.saveScore('reaction', avg);
+              pad.textContent = `5회 평균: ${avg} ms\n(${recs.join(' / ')} ms)\n\n클릭해서 처음부터 다시 도전`;
+              window.showAnimalResult('reaction', avg, ok, reset);
+            }
           }
         };
-        $('stage').appendChild(pad);
+        $('stage').append(info, pad);
       },
       typing: () => {
         clearStage('📝 타자 속도 테스트', '제시된 문장을 빠르고 정확하게 입력하세요.');
