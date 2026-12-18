@@ -186,173 +186,7 @@
       $('resModal').style.display = 'flex';
       $('resClose').onclick = () => { $('resModal').style.display = 'none'; if (onRetry) onRetry(); };
     };
-    const menus = new Array(
-      { id: 'cps', name: '🖱️ CPS 테스트', unit: 'CPS', higher: true },
-      { id: 'space', name: '⌨️ 스페이스바 카운터', unit: '회', higher: true },
-      { id: 'reaction', name: '⚡ 반응 속도 테스트', unit: 'ms', higher: false },
-      { id: 'typing', name: '📝 타자 속도 테스트', unit: '타/분', higher: true },
-      { id: 'aim', name: '🎯 에임 트레이너', unit: '초', higher: false },
-      { id: 'number', name: '🔢 숫자 기억력 테스트', unit: 'Lv', higher: true },
-      { id: 'visual', name: '🟦 시각 기억력 테스트', unit: 'Lv', higher: true },
-      { id: 'chimp', name: '🐵 침팬지 테스트', unit: '개', higher: true },
-      { id: 'tetris', name: '🧱 테트리스', unit: '점', higher: true },
-      { id: 'wheel', name: '🎡 돌림판 추첨기', unit: '회', higher: true }
-    );
-    window.gameMeta = Object.fromEntries(menus.map(m => new Array(m.id, m)));
-    const clearStage = (t, d) => { clearInterval(timer); clearTimeout(timer); $('gTitle').textContent = t; $('gDesc').textContent = d; $('stage').innerHTML = ''; };
 
-    const games = {
-      cps: () => {
-        clearStage('🖱️ CPS 테스트', '10초 동안 최대한 빠르게 마우스를 클릭하세요.');
-        let clicks = 0, st = null, run = false, end = false;
-        const stat = el('div', 'font-size:17px;font-weight:bold;', '시간: 10.0s | 클릭: 0 | CPS: 0.0');
-        const pad = el('div', '', '여기를 클릭해 시작\n(10초 라운드)'); pad.className = 'pad';
-        const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
-        const reset = () => { clearInterval(timer); clicks=0; run=false; end=false; stat.textContent='시간: 10.0s | 클릭: 0 | CPS: 0.0'; pad.style.background='#f8fafc'; pad.textContent='여기를 클릭해 시작\n(10초 라운드)'; };
-        rst.onclick = reset;
-        pad.onmousedown = () => {
-          if (end) return;
-          if (!run) {
-            run = true; st = performance.now(); pad.style.background = '#fef3c7'; pad.textContent = '최대한 빠르게 클릭하세요!';
-            timer = setInterval(async () => {
-              const elap = (performance.now()-st)/1000, rem = Math.max(0, 10-elap);
-              stat.textContent = `시간: ${rem.toFixed(1)}s | 클릭: ${clicks} | CPS: ${(clicks/Math.max(0.1,Math.min(elap,10))).toFixed(1)}`;
-              if (rem <= 0) {
-                clearInterval(timer); run=false; end=true; const f = (clicks/10).toFixed(1);
-                const ok = await window.saveScore('cps', f);
-                pad.style.background='#dcfce7'; pad.textContent=`종료! 최종 ${f} CPS`;
-                window.showAnimalResult('cps', f, ok, reset);
-              }
-            }, 30);
-          }
-          clicks++;
-        };
-        $('stage').append(stat, pad, rst);
-      },
-      space: () => {
-        clearStage('⌨️ 스페이스바 클릭 카운터', '5초 동안 스페이스바를 연타하세요.');
-        let clicks = 0, st = null, run = false, end = false;
-        const pad = el('div', '', '스페이스바(Space)를 누르면 시작됩니다! (5초)'); pad.className = 'pad';
-        const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
-        const reset = () => { clearInterval(timer); clicks=0; run=false; end=false; pad.style.background='#f8fafc'; pad.textContent='스페이스바(Space)를 누르면 시작됩니다! (5초)'; };
-        window.onkeydown = e => {
-          if (e.code !== 'Space' || window.curGame !== 'space') return;
-          e.preventDefault(); if (end) return;
-          if (!run) {
-            run = true; st = performance.now();
-            timer = setInterval(async () => {
-              const rem = Math.max(0, 5 - (performance.now()-st)/1000);
-              pad.textContent = `남은 시간: ${rem.toFixed(1)}s\n횟수: ${clicks}회`;
-              if (rem <= 0) {
-                clearInterval(timer); run=false; end=true;
-                const ok = await window.saveScore('space', clicks);
-                pad.style.background='#dcfce7'; pad.textContent=`완료! 5초 동안 ${clicks}회`;
-                window.showAnimalResult('space', clicks, ok, reset);
-              }
-            }, 30);
-          }
-          clicks++;
-        };
-        rst.onclick = reset;
-        $('stage').append(pad, rst);
-      },
-      reaction: () => {
-        clearStage('⚡ 반응 속도 테스트 (5회 평균)', '총 5번 측정하여 평균 반응 속도를 계산합니다 (낮을수록 고순위).');
-        let st = 'idle', t0 = 0, recs = new Array();
-        const info = el('div', 'font-size:15px;font-weight:bold;color:#334155;', '진행: 0 / 5회 | 기록: -');
-        const pad = el('div', 'background:#1e293b;color:#fff;border:none;', '클릭해서 1회차 시작하기'); pad.className = 'pad';
-        const reset = () => { clearTimeout(timer); st = 'idle'; recs = new Array(); info.textContent = '진행: 0 / 5회 | 기록: -'; pad.style.background = '#1e293b'; pad.textContent = '클릭해서 1회차 시작하기'; };
-        pad.onmousedown = async () => {
-          if (st === 'idle' || st === 'next' || st === 'res') {
-            if (st === 'res') reset();
-            st = 'wait'; pad.style.background = '#dc2626';
-            pad.textContent = `[${recs.length + 1} / 5회차]\n초록색이 될 때까지 기다리세요...`;
-            timer = setTimeout(() => { st = 'go'; pad.style.background = '#16a34a'; pad.textContent = '지금 클릭하세요!!'; t0 = performance.now(); }, 1500 + Math.random() * 2500);
-          } else if (st === 'wait') {
-            clearTimeout(timer); st = 'next'; pad.style.background = '#d97706';
-            pad.textContent = `너무 빨리 눌렀습니다!\n클릭해서 ${recs.length + 1}회차 다시 시도`;
-          } else if (st === 'go') {
-            const ms = Math.round(performance.now() - t0);
-            recs.push(ms);
-            info.textContent = `진행: ${recs.length} / 5회 | 기록: ${recs.map(x => x + 'ms').join(', ')}`;
-            if (recs.length < 5) {
-              st = 'next'; pad.style.background = '#2563eb';
-              pad.textContent = `${recs.length}회차: ${ms} ms\n\n클릭해서 ${recs.length + 1}회차 진행`;
-            } else {
-              st = 'res'; pad.style.background = '#0f172a';
-              const avg = Math.round(recs.reduce((a, b) => a + b, 0) / 5);
-              const ok = await window.saveScore('reaction', avg);
-              pad.textContent = `5회 평균: ${avg} ms\n(${recs.join(' / ')} ms)\n\n클릭해서 처음부터 다시 도전`;
-              window.showAnimalResult('reaction', avg, ok, reset);
-            }
-          }
-        };
-        $('stage').append(info, pad);
-      },
-      typing: () => {
-        clearStage('📝 타자 속도 테스트 (애국가 1절)', '애국가 1절 4줄을 빠르고 정확하게 입력하세요.');
-        const q = new Array(
-          '동해 물과 백두산이 마르고 닳도록',
-          '하느님이 보우하사 우리나라 만세.',
-          '무궁화 삼천리 화려 강산',
-          '대한 사람, 대한으로 길이 보전하세.'
-        );
-        let idx = 0, st = null, totalChars = 0, totalSec = 0;
-        const prog = el('div', 'font-size:14px;font-weight:bold;color:#2563eb;', '진행: 1 / 4줄 (애국가 1절)');
-        const qBox = el('div', 'padding:18px;background:#f1f5f9;border-radius:10px;font-size:19px;font-weight:bold;', q[0]);
-        const inp = el('input', 'padding:12px;border:2px solid #3b82f6;border-radius:10px;font-size:16px;user-select:text;');
-        inp.placeholder = '위 문장을 그대로 입력하고 마지막 글자까지 완성하세요...';
-        const res = el('div', 'font-size:15px;font-weight:bold;color:#16a34a;', '입력 대기 중...');
-        const reset = () => { idx = 0; st = null; totalChars = 0; totalSec = 0; prog.textContent = '진행: 1 / 4줄 (애국가 1절)'; qBox.textContent = q[0]; inp.value = ''; res.textContent = '입력 대기 중...'; inp.focus(); };
-        inp.oninput = async () => {
-          if (!st) st = performance.now();
-          if (inp.value === q[idx]) {
-            const sec = (performance.now() - st) / 1000;
-            const lineCpm = Math.round((q[idx].length / sec) * 60);
-            totalChars += q[idx].length;
-            totalSec += sec;
-            idx++;
-            inp.value = '';
-            st = null;
-            if (idx < q.length) {
-              prog.textContent = `진행: ${idx + 1} / 4줄 (직전 줄: ${lineCpm}타/분)`;
-              qBox.textContent = q[idx];
-              res.textContent = `✅ ${idx}번째 줄 완료! (${lineCpm}타/분) 다음 줄을 입력하세요.`;
-            } else {
-              const avgCpm = Math.round((totalChars / totalSec) * 60);
-              const ok = await window.saveScore('typing', avgCpm);
-              prog.textContent = '🎉 애국가 1절 완창 완료!';
-              res.textContent = `🏆 애국가 1절 평균 타수: 분당 ${avgCpm}타!`;
-              window.showAnimalResult('typing', avgCpm, ok, reset);
-            }
-          }
-        };
-        $('stage').append(prog, qBox, inp, res);
-      },
-      aim: () => {
-        clearStage('🎯 에임 트레이너', '과녁 15개를 모두 명중시키는 시간을 측정합니다.');
-        let left = 15, st = null;
-        const info = el('div', 'font-size:16px;font-weight:bold;', '남은 과녁: 15개');
-        const arena = el('div', 'flex:1;background:#0f172a;border-radius:14px;position:relative;overflow:hidden;min-height:300px;');
-        const rst = el('button', '', '↻ 다시 시작'); rst.className = 'btn btn-dark';
-        const reset = () => { left=15; st=null; info.textContent='남은 과녁: 15개'; sp(); };
-        const sp = async () => {
-          arena.innerHTML = '';
-          if (left <= 0) {
-            const sec = Number(((performance.now()-st)/1000).toFixed(2));
-            const ok = await window.saveScore('aim', sec);
-            arena.appendChild(el('div', 'color:#4ade80;font-size:20px;font-weight:bold;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;', `🏆 완료! ${sec}초`));
-            window.showAnimalResult('aim', sec, ok, reset);
-            return;
-          }
-          const t = el('div', 'width:36px;height:36px;border-radius:50%;background:#ef4444;border:3px solid #fff;position:absolute;cursor:pointer;');
-          t.style.left = (8+Math.random()*82)+'%'; t.style.top = (8+Math.random()*78)+'%';
-          t.onmousedown = () => { if (!st) st = performance.now(); left--; info.textContent = `남은 과녁: ${left}개`; sp(); };
-          arena.appendChild(t);
-        };
-        rst.onclick = reset;
-        sp(); $('stage').append(info, arena, rst);
-      },
       number: () => {
         clearStage('🔢 숫자 기억력 테스트', '나타나는 숫자를 외웠다가 똑같이 입력하세요.');
         let lvl = 1, ans = '';
@@ -438,31 +272,47 @@
         init(); $('stage').appendChild(bd);
       },
       tetris: () => {
-        clearStage('🧱 테트리스', '←→: 이동 | ↓: 소프트드롭 | Space: 즉시하강 | Z/X: 회전 | C: HOLD');
-        const wrap = el('div', 'flex:1;background:#0b1120;border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:center;gap:18px;color:#fff;min-height:430px;');
-        const leftCol = el('div', 'display:flex;flex-direction:column;align-items:center;gap:8px;');
-        const holdBox = el('div', 'border:2px solid #f59e0b;border-radius:8px;padding:8px;background:#111827;text-align:center;');
-        holdBox.innerHTML = '<div style="font-size:11px;font-weight:bold;color:#fbbf24;margin-bottom:4px;">HOLD [C]</div>';
-        const holdCv = el('canvas'); holdCv.width = 72; holdCv.height = 72;
+        clearStage('🧱 테트리스', '←→: 이동 | ↓: 소프트드롭 | Space: 즉시하강 | Z/X: 회전 | C: HOLD | F: 전체화면');
+        const wrap = el('div', 'flex:1;background:#0b1120;border-radius:14px;padding:18px;display:flex;align-items:center;justify-content:center;gap:22px;color:#fff;min-height:430px;position:relative;overflow:hidden;');
+        const leftCol = el('div', 'display:flex;flex-direction:column;align-items:center;gap:10px;');
+        const holdBox = el('div', 'border:2px solid #f59e0b;border-radius:10px;padding:10px;background:#111827;text-align:center;');
+        holdBox.innerHTML = '<div style="font-size:12px;font-weight:bold;color:#fbbf24;margin-bottom:6px;">HOLD [C]</div>';
+        const holdCv = el('canvas'); holdCv.width = 80; holdCv.height = 80;
         holdBox.appendChild(holdCv);
-        const rstBtn = el('button', 'width:92px;padding:8px;', '↻ 새 게임'); rstBtn.className = 'btn btn-blue';
-        leftCol.append(holdBox, rstBtn);
+        const rstBtn = el('button', 'width:104px;padding:9px;', '↻ 새 게임'); rstBtn.className = 'btn btn-blue';
+        const fsBtn = el('button', 'width:104px;padding:9px;background:#8b5cf6;color:#fff;', '⛶ 전체 화면'); fsBtn.className = 'btn';
+        const pauseBtn = el('button', 'width:104px;padding:9px;', '⏸ 일시정지 [P]'); pauseBtn.className = 'btn btn-dark';
+        leftCol.append(holdBox, rstBtn, fsBtn, pauseBtn);
 
-        const boardCv = el('canvas', 'border:2px solid #38bdf8;border-radius:6px;background:#0f172a;box-shadow:0 0 20px rgba(56,189,248,0.2);');
-        boardCv.width = 200; boardCv.height = 400;
+        const boardCv = el('canvas', 'border:2px solid #38bdf8;border-radius:8px;background:#0f172a;box-shadow:0 0 25px rgba(56,189,248,0.25);height:100%;max-height:86vh;aspect-ratio:1/2;');
+        boardCv.width = 240; boardCv.height = 480;
 
-        const rightCol = el('div', 'display:flex;flex-direction:column;gap:12px;min-width:96px;');
-        const nextBox = el('div', 'border:2px solid #38bdf8;border-radius:8px;padding:8px;background:#111827;text-align:center;');
-        nextBox.innerHTML = '<div style="font-size:11px;font-weight:bold;color:#38bdf8;margin-bottom:4px;">NEXT</div>';
-        const nextCv = el('canvas'); nextCv.width = 72; nextCv.height = 72;
+        const rightCol = el('div', 'display:flex;flex-direction:column;gap:14px;min-width:108px;');
+        const nextBox = el('div', 'border:2px solid #38bdf8;border-radius:10px;padding:10px;background:#111827;text-align:center;');
+        nextBox.innerHTML = '<div style="font-size:12px;font-weight:bold;color:#38bdf8;margin-bottom:6px;">NEXT</div>';
+        const nextCv = el('canvas'); nextCv.width = 80; nextCv.height = 80;
         nextBox.appendChild(nextCv);
-        const statBox = el('div', 'font-size:13px;font-weight:bold;line-height:1.9;color:#e2e8f0;');
+        const statBox = el('div', 'font-size:14px;font-weight:bold;line-height:2;color:#e2e8f0;background:#111827;padding:12px;border-radius:10px;border:1px solid #1e293b;');
         rightCol.append(nextBox, statBox);
         wrap.append(leftCol, boardCv, rightCol);
         $('stage').appendChild(wrap);
 
+        const toggleFS = () => {
+          if (!document.fullscreenElement) {
+            if (wrap.requestFullscreen) wrap.requestFullscreen();
+          } else {
+            if (document.exitFullscreen) document.exitFullscreen();
+          }
+        };
+        fsBtn.onclick = toggleFS;
+        document.onfullscreenchange = () => {
+          const isFS = document.fullscreenElement === wrap;
+          fsBtn.textContent = isFS ? '🗗 창 모드' : '⛶ 전체 화면';
+          wrap.style.borderRadius = isFS ? '0' : '14px';
+        };
+
         const ctx = boardCv.getContext('2d'), hCtx = holdCv.getContext('2d'), nCtx = nextCv.getContext('2d');
-        const COLS = 10, ROWS = 20, SZ = 20;
+        const COLS = 10, ROWS = 20, SZ = 24;
         const COLORS = new Array(null, '#06b6d4', '#3b82f6', '#f97316', '#eab308', '#22c55e', '#a855f7', '#ef4444');
         const SHAPES = new Array(
           null,
@@ -475,7 +325,7 @@
           new Array(new Array(7,7,0), new Array(0,7,7), new Array(0,0,0))
         );
 
-        let board, cur, nxtType, holdType, canHold, score, lines, level, over;
+        let board, cur, nxtType, holdType, canHold, score, lines, level, over, paused;
         const cloneMat = m => m.map(r => [...r]);
         const newPiece = t => ({ type: t, m: cloneMat(SHAPES[t]), x: t === 4 ? 4 : 3, y: 0 });
         const randType = () => Math.floor(Math.random() * 7) + 1;
@@ -509,20 +359,20 @@
           }
         };
         const drawMini = (c, type) => {
-          c.clearRect(0, 0, 72, 72);
+          c.clearRect(0, 0, 80, 80);
           if (!type) return;
-          const m = SHAPES[type], s = 16;
-          const ox = Math.floor((72 - m[0].length * s) / 2), oy = Math.floor((72 - m.length * s) / 2);
+          const m = SHAPES[type], s = 18;
+          const ox = Math.floor((80 - m[0].length * s) / 2), oy = Math.floor((80 - m.length * s) / 2);
           m.forEach((row, y) => row.forEach((v, x) => {
             if (v) { c.fillStyle = COLORS[v]; c.fillRect(ox + x * s + 1, oy + y * s + 1, s - 2, s - 2); }
           }));
         };
 
         const draw = () => {
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 200, 400);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 240, 480);
           ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
-          for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * SZ, 0); ctx.lineTo(x * SZ, 400); ctx.stroke(); }
-          for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * SZ); ctx.lineTo(200, y * SZ); ctx.stroke(); }
+          for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * SZ, 0); ctx.lineTo(x * SZ, 480); ctx.stroke(); }
+          for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * SZ); ctx.lineTo(240, y * SZ); ctx.stroke(); }
 
           board.forEach((row, y) => row.forEach((v, x) => {
             if (v) { ctx.fillStyle = COLORS[v]; ctx.fillRect(x * SZ + 1, y * SZ + 1, SZ - 2, SZ - 2); }
@@ -538,7 +388,12 @@
               if (v) { ctx.fillStyle = COLORS[v]; ctx.fillRect((cur.x + x) * SZ + 1, (cur.y + y) * SZ + 1, SZ - 2, SZ - 2); }
             }));
           }
-          statBox.innerHTML = `SCORE: <span style="color:#facc15;">${score}</span><br>LINES: ${lines}<br>LEVEL: ${level}`;
+          if (paused && !over) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.fillRect(0, 0, 240, 480);
+            ctx.fillStyle = '#facc15'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('PAUSED', 120, 240);
+          }
+          statBox.innerHTML = `SCORE<br><span style="color:#facc15;font-size:18px;">${score}</span><br>LINES: ${lines}<br>LEVEL: ${level}`;
         };
 
         const lockPiece = async () => {
@@ -557,13 +412,14 @@
           cur = newPiece(nxtType); nxtType = randType(); canHold = true; drawMini(nCtx, nxtType);
           if (collide(board, cur)) {
             over = true; clearInterval(timer); draw();
+            if (document.fullscreenElement) document.exitFullscreen();
             const ok = await window.saveScore('tetris', score);
             window.showAnimalResult('tetris', score, ok, initGame);
           }
         };
 
         const step = () => {
-          if (over) return;
+          if (over || paused) return;
           if (!collide(board, cur, 0, 1)) cur.y++;
           else lockPiece();
           draw();
@@ -574,15 +430,26 @@
           timer = setInterval(step, Math.max(110, 650 - (level - 1) * 55));
         };
 
+        const togglePause = () => {
+          if (over) return;
+          paused = !paused;
+          pauseBtn.textContent = paused ? '▶ 계속하기 [P]' : '⏸ 일시정지 [P]';
+          draw();
+        };
+
         const initGame = () => {
           board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-          score = 0; lines = 0; level = 1; over = false; holdType = null; canHold = true;
+          score = 0; lines = 0; level = 1; over = false; paused = false; holdType = null; canHold = true;
+          pauseBtn.textContent = '⏸ 일시정지 [P]';
           cur = newPiece(randType()); nxtType = randType();
           drawMini(hCtx, null); drawMini(nCtx, nxtType); draw(); restartLoop();
         };
 
         window.onkeydown = e => {
-          if (window.curGame !== 'tetris' || over) return;
+          if (window.curGame !== 'tetris') return;
+          if (e.code === 'KeyF') { toggleFS(); return; }
+          if (e.code === 'KeyP') { togglePause(); return; }
+          if (over || paused) return;
           if (new Array('ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space').includes(e.code)) e.preventDefault();
           if (e.code === 'ArrowLeft' && !collide(board, cur, -1, 0)) cur.x--;
           else if (e.code === 'ArrowRight' && !collide(board, cur, 1, 0)) cur.x++;
@@ -601,6 +468,7 @@
         };
 
         rstBtn.onclick = initGame;
+        pauseBtn.onclick = togglePause;
         initGame();
       },
       wheel: () => {
