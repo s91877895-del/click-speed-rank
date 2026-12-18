@@ -268,9 +268,9 @@
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
-      const sbHost = new Array("fyowbiptdbyegkvvjmxz", "supabase", "co").join(".");
+      const sbHost = new Array("jvlafadazjuxnrrqdvjn", "supabase", "co").join(".");
       const SB_URL = new Array("https:", "", sbHost, "rest", "v1", "ipstj_users").join("/");
-      const SB_KEY = "sb_publishable_edc_3AcBv06WqoCc9TFChg_CQ19dLfh";
+      const SB_KEY = "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
 
       let currentUser = localStorage.getItem('ipstj_user') || null;
       let usersCache = new Array(), rankTab = 'global';
@@ -376,7 +376,7 @@
           $('aModal').style.display = 'none';
           await syncUsers();
         } catch (e) {
-          $('aMsg').textContent = '가입 실패 (Supabase 연결 오류)';
+          $('aMsg').textContent = '가입 실패 (SQL Editor 권한 설정 확인)';
         }
       };
 
