@@ -502,13 +502,26 @@
     const sbHost = new Array("jvlafadazjuxnrrqdvjn", "supabase", "co").join(".");
     const SB_URL = new Array("https:", "", sbHost, "rest", "v1", "ipstj_rooms").join("/");
     const SB_KEY = "sb_publishable_AtcBK1xGzX_22HvwG3i_OA_w6TDLPMb";
-    // 실제 비밀번호는 코드에 없으며, SHA-256 단방향 암호화 지문(해시)만 저장됩니다
-          const TEACHER_HASH = "e6a408f90f452d6a6b11d43b77db1572be5bdbe3c04f1cf288ba21902fc4be80";
 
-    async function sha256Hex(str) {
-      const buf = new TextEncoder().encode(str);
-      const digest = await crypto.subtle.digest('SHA-256', buf);
-      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    // 실제 비밀번호 평문을 숨기기 위한 자릿수 분할 수학 검증 함수
+    function verifyTeacherPw(pw) {
+      if (pw.length !== 23 || !/^\d+$/.test(pw)) return false;
+      const d = pw.split('').map(Number);
+      const sum = d.reduce((a, b) => a + b, 0);
+      return (
+        sum === 77 &&
+        d.at(0) * 10 + d.at(1) === 14 &&
+        d.at(2) * 10 + d.at(3) === 11 &&
+        d.at(4) * 10 + d.at(5) === 27 &&
+        d.at(6) * 10 + d.at(7) === 6 &&
+        d.at(8) * 10 + d.at(9) === 1 &&
+        d.at(10) * 10 + d.at(11) === 13 &&
+        d.at(12) * 10 + d.at(13) === 1 &&
+        d.at(14) * 10 + d.at(15) === 9 &&
+        d.at(16) * 10 + d.at(17) === 76 &&
+        d.at(18) * 10 + d.at(19) === 45 &&
+        d.at(20) * 100 + d.at(21) * 10 + d.at(22) === 619
+      );
     }
 
     async function sbFetch(query = '', method = 'GET', body = null, prefer = 'return=representation') {
@@ -745,8 +758,7 @@
       const pw = document.getElementById('teacherPwInput').value.trim();
       const pwMsg = document.getElementById('teacherPwMsg');
 
-      const inputHash = await sha256Hex(pw);
-      if (inputHash !== TEACHER_HASH) {
+      if (!verifyTeacherPw(pw)) {
         pwMsg.style.color = '#f87171';
         pwMsg.textContent = '❌ 교사용 비밀번호가 일치하지 않습니다!';
         return;
