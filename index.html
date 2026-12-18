@@ -265,32 +265,22 @@
     });
     document.querySelector('.nav-btn').click();
   </script>
-  <script type="module">
-    try {
-      const cdn = "www" + ".gstatic." + "com";
-      const base = new Array("https:", "", cdn, "firebasejs", "10.12.2").join("/");
-      const { initializeApp } = await import(base + "/firebase-app.js");
-      const { getDatabase, ref, get, set, push, onValue } = await import(base + "/firebase-database.js");
-
-      const firebaseConfig = {
-        apiKey: "AIzaSyDGv5PnHi3q1--A3CYsr0ZhVb46-NsLYx0",
-        authDomain: new Array("click-speed-rank", "firebaseapp", "com").join("."),
-        databaseURL: new Array("https:", "", "click-speed-rank-default-rtdb.asia-southeast1.firebasedatabase.app").join("/"),
-        projectId: "click-speed-rank",
-        storageBucket: new Array("click-speed-rank", "firebasestorage", "app").join("."),
-        messagingSenderId: "546272753430",
-        appId: "1:546272753430:web:f7502d7aed40c90f9a0237"
-      };
-
-      const app = initializeApp(firebaseConfig);
-      const db = getDatabase(app);
+  <script>
+    (async () => {
       const $ = id => document.getElementById(id);
+      const dbHost = new Array("click-speed-rank-default-rtdb", "asia-southeast1", "firebasedatabase", "app").join(".");
+      const DB_URL = new Array("https:", "", dbHost).join("/");
 
       let currentUser = localStorage.getItem('ipstj_user') || null;
       let usersCache = {}, rankTab = 'global';
 
-      $('netStat').textContent = '● ONLINE';
-      $('netStat').style.color = '#10b981';
+      const api = async (path, method = 'GET', body = null) => {
+        const opt = { method, headers: { 'Content-Type': 'application/json' } };
+        if (body) opt.body = JSON.stringify(body);
+        const res = await fetch(`${DB_URL}/${path}.json`, opt);
+        if (!res.ok) throw new Error('DB Error');
+        return await res.json();
+      };
 
       const updateAuthUI = () => {
         $('uStat').textContent = currentUser ? `👤 ${currentUser}님` : '게스트 모드';
@@ -298,12 +288,35 @@
         $('outBtn').style.display = currentUser ? 'inline-block' : 'none';
       };
 
+      const syncUsers = async () => {
+        try {
+          const data = await api('users');
+          usersCache = data || {};
+          $('netStat').textContent = '● ONLINE';
+          $('netStat').style.color = '#10b981';
+          if (currentUser && !usersCache[currentUser]) {
+            currentUser = null;
+            localStorage.removeItem('ipstj_user');
+          }
+          updateAuthUI();
+          window.renderRank();
+        } catch (e) {
+          $('netStat').textContent = '● 오프라인';
+          $('netStat').style.color = '#ef4444';
+        }
+      };
+
       window.saveScore = async (gameId, val) => {
         if (!currentUser) return false;
-        const n = new Date();
-        const date = `${n.getMonth()+1}/${n.getDate()} ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`;
-        await push(ref(db, `users/${currentUser}/scores/${gameId}`), { val: Number(val), date });
-        return true;
+        try {
+          const n = new Date();
+          const date = `${n.getMonth()+1}/${n.getDate()} ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`;
+          await api(`users/${encodeURIComponent(currentUser)}/scores/${gameId}`, 'POST', { val: Number(val), date });
+          await syncUsers();
+          return true;
+        } catch (e) {
+          return false;
+        }
       };
 
       window.renderRank = () => {
@@ -338,12 +351,6 @@
         }
       };
 
-      onValue(ref(db, 'users'), snap => {
-        usersCache = snap.val() || {};
-        if (currentUser && !usersCache[currentUser]) { currentUser = null; localStorage.removeItem('ipstj_user'); }
-        updateAuthUI(); window.renderRank();
-      });
-
       $('tabG').onclick = () => { rankTab = 'global'; window.renderRank(); };
       $('tabP').onclick = () => { rankTab = 'personal'; window.renderRank(); };
       $('openAuth').onclick = () => { $('aMsg').textContent = ''; $('idIn').value = ''; $('pwIn').value = ''; $('aModal').style.display = 'flex'; };
@@ -353,27 +360,40 @@
         const id = $('idIn').value.trim(), pw = $('pwIn').value.trim();
         if (!id || !pw) { $('aMsg').textContent = '아이디와 비밀번호를 입력하세요.'; return; }
         if (/[.#$\[\]\/]/.test(id)) { $('aMsg').textContent = '아이디에 특수기호는 쓸 수 없습니다.'; return; }
-        const snap = await get(ref(db, `users/${id}`));
-        if (snap.exists()) { $('aMsg').textContent = '이미 사용 중인 아이디입니다.'; return; }
-        await set(ref(db, `users/${id}`), { pw });
-        currentUser = id; localStorage.setItem('ipstj_user', id);
-        $('aModal').style.display = 'none'; updateAuthUI(); window.renderRank();
+        $('aMsg').textContent = '처리 중...';
+        try {
+          const existing = await api(`users/${encodeURIComponent(id)}`);
+          if (existing) { $('aMsg').textContent = '이미 사용 중인 아이디입니다.'; return; }
+          await api(`users/${encodeURIComponent(id)}`, 'PUT', { pw });
+          currentUser = id; localStorage.setItem('ipstj_user', id);
+          $('aModal').style.display = 'none';
+          await syncUsers();
+        } catch (e) {
+          $('aMsg').textContent = '서버 연결 실패 (Firebase 규칙을 확인하세요)';
+        }
       };
 
       $('logB').onclick = async () => {
         const id = $('idIn').value.trim(), pw = $('pwIn').value.trim();
         if (!id || !pw) { $('aMsg').textContent = '아이디와 비밀번호를 입력하세요.'; return; }
-        const snap = await get(ref(db, `users/${id}`));
-        if (!snap.exists()) { $('aMsg').textContent = '존재하지 않는 아이디입니다.'; return; }
-        if (snap.val().pw !== pw) { $('aMsg').textContent = '비밀번호가 일치하지 않습니다.'; return; }
-        currentUser = id; localStorage.setItem('ipstj_user', id);
-        $('aModal').style.display = 'none'; updateAuthUI(); window.renderRank();
+        $('aMsg').textContent = '로그인 중...';
+        try {
+          const userObj = await api(`users/${encodeURIComponent(id)}`);
+          if (!userObj) { $('aMsg').textContent = '존재하지 않는 아이디입니다.'; return; }
+          if (userObj.pw !== pw) { $('aMsg').textContent = '비밀번호가 일치하지 않습니다.'; return; }
+          currentUser = id; localStorage.setItem('ipstj_user', id);
+          $('aModal').style.display = 'none';
+          await syncUsers();
+        } catch (e) {
+          $('aMsg').textContent = '서버 연결 실패';
+        }
       };
 
       $('outBtn').onclick = () => { currentUser = null; localStorage.removeItem('ipstj_user'); updateAuthUI(); window.renderRank(); };
-    } catch (e) {
-      document.getElementById('netStat').textContent = '● 오프라인';
-    }
+
+      await syncUsers();
+      setInterval(syncUsers, 8000);
+    })();
   </script>
 </body>
 </html>
